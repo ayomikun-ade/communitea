@@ -10,6 +10,8 @@ import {
   RoastLevelSchema,
 } from '@/lib/schema/deck';
 import { generateAiNarrative } from '@/lib/narrative/ai-provider';
+import { chatFingerprint } from '@/lib/pro/fingerprint';
+import { CLAIM_ERRORS, passStore } from '@/lib/pro/pass-store';
 
 const SnippetSchema = z.object({
   date: z.string(),
@@ -18,6 +20,8 @@ const SnippetSchema = z.object({
 });
 
 const NarrativeRequestSchema = z.object({
+  // AI roasts are a Pro feature: the paid Pro Pass reference for this chat.
+  passRef: z.string().min(4),
   groupName: z.string().min(1),
   roastLevel: RoastLevelSchema,
   telemetry: DeckTelemetrySchema,
@@ -45,7 +49,13 @@ export async function POST(req: Request) {
       );
     }
 
-    const result = await generateAiNarrative(parsed.data);
+    const { passRef, ...input } = parsed.data;
+    const claim = await passStore.claim(passRef, chatFingerprint(input.telemetry));
+    if (claim !== 'ok') {
+      return NextResponse.json({ error: CLAIM_ERRORS[claim] }, { status: 402 });
+    }
+
+    const result = await generateAiNarrative(input);
     return NextResponse.json(result);
   } catch {
     return NextResponse.json({ error: 'Failed to generate narrative' }, { status: 500 });

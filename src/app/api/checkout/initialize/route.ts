@@ -2,10 +2,13 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getPaymentProvider } from '@/lib/payments';
 import { PRO_PASS_PRICE_KOBO } from '@/lib/payments/types';
+import { passStore } from '@/lib/pro/pass-store';
 
 const InitSchema = z.object({
   email: z.string().email(),
   deckId: z.string().optional(),
+  // The buyer must accept the AI + hosting notice before paying.
+  consent: z.literal(true),
 });
 
 export async function POST(req: Request) {
@@ -13,8 +16,13 @@ export async function POST(req: Request) {
     const body = await req.json();
     const parsed = InitSchema.safeParse(body);
     if (!parsed.success) {
+      const missingConsent = parsed.error.issues.some((i) => i.path[0] === 'consent');
       return NextResponse.json(
-        { error: 'Valid email is required for Pro Pass checkout' },
+        {
+          error: missingConsent
+            ? 'Please accept the AI and hosting notice to buy a Pro Pass'
+            : 'Valid email is required for Pro Pass checkout',
+        },
         { status: 400 }
       );
     }
@@ -35,8 +43,12 @@ export async function POST(req: Request) {
       },
     });
 
+    await passStore.recordCheckout(result.reference, parsed.data.email, new Date().toISOString());
+
     return NextResponse.json(result);
-  } catch {
+  } catch (err) {
+    // Logged server-side only; the client just gets a generic message.
+    console.error('[checkout/initialize] failed:', err instanceof Error ? err.message : String(err));
     return NextResponse.json({ error: 'Failed to initialize payment' }, { status: 500 });
   }
 }

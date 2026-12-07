@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getPaymentProvider } from '@/lib/payments';
 import { deckStorage } from '@/lib/storage/local-store';
+import { passStore } from '@/lib/pro/pass-store';
 
 const VerifySchema = z.object({
   reference: z.string().min(4),
@@ -24,6 +25,8 @@ export async function POST(req: Request) {
         { status: 402 }
       );
     }
+
+    await passStore.markPaid(verification.reference);
 
     const targetDeckId = parsed.data.deckId ?? verification.deckId;
     if (targetDeckId) {

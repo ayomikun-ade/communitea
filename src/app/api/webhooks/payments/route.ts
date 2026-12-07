@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getPaymentProvider } from '@/lib/payments';
 import { deckStorage } from '@/lib/storage/local-store';
+import { passStore } from '@/lib/pro/pass-store';
 
 export async function POST(req: Request) {
   const rawBody = await req.text();
@@ -29,6 +30,7 @@ export async function POST(req: Request) {
       const reference = payload.data?.reference ?? payload.data?.metadata?.reference;
       if (reference) {
         const verified = await provider.verifyTransaction(reference);
+        if (verified.verified) await passStore.markPaid(verified.reference);
         const deckId = payload.data?.metadata?.deckId ?? verified.deckId;
         if (verified.verified && deckId) {
           await deckStorage.markProUnlocked(deckId);
