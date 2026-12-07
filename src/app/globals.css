@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-space), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: #09090b;
+  background-image:
+    radial-gradient(ellipse 75% 45% at 50% -10%, rgba(37, 211, 102, 0.14), transparent 70%),
+    radial-gradient(ellipse 55% 40% at 90% 10%, rgba(245, 158, 11, 0.08), transparent 65%);
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-code {
+  font-family: var(--font-mono);
+}
+
+/* Sleek Dark & Glass surface utilities */
+.glass-panel {
+  background: rgba(24, 24, 27, 0.68);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Neobrutalism Deck utilities */
+.neo-card {
+  border: 3px solid #09090b;
+  box-shadow: 6px 6px 0px #09090b;
+}
+
+.neo-card-sm {
+  border: 2.5px solid #09090b;
+  box-shadow: 4px 4px 0px #09090b;
+}
+
+.neo-btn {
+  border: 2.5px solid #09090b;
+  box-shadow: 4px 4px 0px #09090b;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.neo-btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0px #09090b;
+}
+
+.neo-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0px #09090b;
+}

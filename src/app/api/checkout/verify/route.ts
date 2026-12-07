@@ -1,0 +1,37 @@
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+import { getPaymentProvider } from '@/lib/payments';
+import { deckStorage } from '@/lib/storage/local-store';
+
+const VerifySchema = z.object({
+  reference: z.string().min(4),
+  deckId: z.string().optional(),
+});
+
+export async function POST(req: Request) {
+  try {
+    const body = await req.json();
+    const parsed = VerifySchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ error: 'Invalid payment reference' }, { status: 400 });
+    }
+
+    const provider = getPaymentProvider();
+    const verification = await provider.verifyTransaction(parsed.data.reference);
+    if (!verification.verified) {
+      return NextResponse.json(
+        { verified: false, error: 'Payment verification failed' },
+        { status: 402 }
+      );
+    }
+
+    const targetDeckId = parsed.data.deckId ?? verification.deckId;
+    if (targetDeckId) {
+      await deckStorage.markProUnlocked(targetDeckId);
+    }
+
+    return NextResponse.json(verification);
+  } catch {
+    return NextResponse.json({ error: 'Failed to verify payment' }, { status: 500 });
+  }
+}

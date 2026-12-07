@@ -1,0 +1,177 @@
+import { z } from 'zod';
+
+export const DeckThemeSchema = z.enum([
+  'neobrutalism',
+  'glass-og',
+  'retro-terminal',
+  'y2k-receipt',
+]);
+export type DeckTheme = z.infer<typeof DeckThemeSchema>;
+
+export const RoastLevelSchema = z.enum(['wholesome', 'unhinged', 'chaos']);
+export type RoastLevel = z.infer<typeof RoastLevelSchema>;
+
+export const DeckMetaSchema = z.object({
+  id: z.string(),
+  groupName: z.string(),
+  platform: z.literal('whatsapp'),
+  dateRange: z.object({
+    start: z.string(),
+    end: z.string(),
+    days: z.number().int().nonnegative(),
+  }),
+  theme: DeckThemeSchema,
+  roastLevel: RoastLevelSchema,
+  generatedAt: z.string(),
+});
+
+export const MonthlyVolumeSchema = z.object({
+  month: z.string(),
+  key: z.string(),
+  count: z.number().int().nonnegative(),
+  hot: z.boolean(),
+});
+
+export const DayOfWeekVolumeSchema = z.object({
+  day: z.string(),
+  count: z.number().int().nonnegative(),
+});
+
+export const DeckTelemetrySchema = z.object({
+  totalMessages: z.number().int().nonnegative(),
+  totalMedia: z.number().int().nonnegative(),
+  totalStickers: z.number().int().nonnegative(),
+  mediaPct: z.number().nonnegative(),
+  activeDays: z.number().int().nonnegative(),
+  avgMessagesPerDay: z.number().nonnegative(),
+  activeMembers: z.number().int().nonnegative(),
+  departedMembers: z.number().int().nonnegative(),
+  deletedCount: z.number().int().nonnegative(),
+  monthly: z.array(MonthlyVolumeSchema),
+  hourly: z.array(z.number().int().nonnegative()).length(24),
+  dayOfWeek: z.array(DayOfWeekVolumeSchema),
+  loudestDay: z.object({
+    date: z.string(),
+    count: z.number().int().nonnegative(),
+    sample: z.string(),
+  }),
+  loudestHour: z.object({
+    date: z.string(),
+    hour: z.string(),
+    count: z.number().int().nonnegative(),
+  }),
+});
+
+export const LeaderboardEntrySchema = z.object({
+  name: z.string(),
+  messages: z.number().int().nonnegative(),
+  pct: z.number().nonnegative(),
+  stickers: z.number().int().nonnegative(),
+  media: z.number().int().nonnegative(),
+  stickerRate: z.number().nonnegative(),
+  avgLength: z.number().nonnegative(),
+  activeDays: z.number().int().nonnegative(),
+});
+
+export const DuoEntrySchema = z.object({
+  a: z.string(),
+  b: z.string(),
+  interactions: z.number().int().nonnegative(),
+});
+
+export const DeckLexiconSchema = z.object({
+  topEmojis: z.array(z.object({ emoji: z.string(), count: z.number().int().nonnegative() })),
+  topWords: z.array(z.object({ word: z.string(), count: z.number().int().nonnegative() })),
+  topBigrams: z.array(z.object({ phrase: z.string(), count: z.number().int().nonnegative() })),
+});
+
+export const PollSummarySchema = z.object({
+  question: z.string(),
+  options: z.array(z.object({ label: z.string(), votes: z.number().int().nonnegative() })),
+  totalVotes: z.number().int().nonnegative(),
+  sender: z.string(),
+  date: z.string(),
+});
+
+export const RenameEventSchema = z.object({
+  date: z.string(),
+  actor: z.string(),
+  from: z.string().optional(),
+  to: z.string(),
+});
+
+export const DeckNarrativeSchema = z.object({
+  chaosRank: z.string(),
+  chaosScore: z.number().min(0).max(100),
+  tagline: z.string(),
+  chaosHighlights: z.array(
+    z.object({
+      title: z.string(),
+      description: z.string(),
+      date: z.string().optional(),
+    })
+  ),
+  awards: z.array(
+    z.object({
+      award: z.string(),
+      emoji: z.string(),
+      winner: z.string(),
+      reason: z.string(),
+    })
+  ),
+  dossiers: z.array(
+    z.object({
+      name: z.string(),
+      archetype: z.string(),
+      badge: z.string(),
+      bio: z.string(),
+    })
+  ),
+  quotes: z.array(
+    z.object({
+      author: z.string(),
+      text: z.string(),
+      date: z.string().optional(),
+    })
+  ),
+});
+
+export const DeckJSONSchema = z.object({
+  meta: DeckMetaSchema,
+  telemetry: DeckTelemetrySchema,
+  leaderboard: z.array(LeaderboardEntrySchema),
+  duos: z.array(DuoEntrySchema),
+  lexicon: DeckLexiconSchema,
+  polls: z.array(PollSummarySchema),
+  renames: z.array(RenameEventSchema),
+  narrative: DeckNarrativeSchema,
+  privacy: z.object({
+    namesAliased: z.boolean(),
+    piiStripped: z.boolean(),
+  }),
+});
+
+export type DeckMeta = z.infer<typeof DeckMetaSchema>;
+export type DeckTelemetry = z.infer<typeof DeckTelemetrySchema>;
+export type LeaderboardEntry = z.infer<typeof LeaderboardEntrySchema>;
+export type DuoEntry = z.infer<typeof DuoEntrySchema>;
+export type DeckLexicon = z.infer<typeof DeckLexiconSchema>;
+export type PollSummary = z.infer<typeof PollSummarySchema>;
+export type RenameEvent = z.infer<typeof RenameEventSchema>;
+export type DeckNarrative = z.infer<typeof DeckNarrativeSchema>;
+export type DeckJSON = z.infer<typeof DeckJSONSchema>;
+
+export interface HighSignalSnippet {
+  date: string;
+  sender: string;
+  text: string;
+}
+
+export interface HighSignalSlices {
+  loudestDaysSnippets: HighSignalSnippet[];
+  loudestHoursSnippets: HighSignalSnippet[];
+  renames: RenameEvent[];
+  polls: PollSummary[];
+  stratifiedSamples: HighSignalSnippet[];
+  longestMessages: HighSignalSnippet[];
+}
