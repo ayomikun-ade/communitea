@@ -1,15 +1,16 @@
 import type { Metadata } from 'next';
-import { Inter, JetBrains_Mono, Space_Grotesk } from 'next/font/google';
+import { Archivo_Black, Inter, JetBrains_Mono, Space_Grotesk } from 'next/font/google';
 import './globals.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], variable: '--font-space' });
+const archivoBlack = Archivo_Black({ subsets: ['latin'], weight: '400', variable: '--font-poster' });
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono' });
 
 export const metadata: Metadata = {
-  title: 'CommuniTea — WhatsApp Group Chat Wrapped',
+  title: 'CommuniTea — Your WhatsApp group chat, spilled',
   description:
-    'Turn your WhatsApp group chat export into an interactive, shareable Wrapped story deck. Parsed 100% locally in your browser.',
+    'Turn your WhatsApp group chat export into an interactive, shareable story deck. Parsed 100% locally in your browser.',
 };
 
 export default function RootLayout({
@@ -18,8 +19,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} dark`}>
-      <body className="min-h-screen bg-[#09090B] text-zinc-100 antialiased selection:bg-[#25D366]/30 selection:text-white">
+    <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} ${archivoBlack.variable} dark`}>
+      <body className="min-h-screen bg-ink text-cream antialiased selection:bg-acid selection:text-ink">
         {children}
       </body>
     </html>

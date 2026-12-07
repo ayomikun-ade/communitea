@@ -1,88 +1,100 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import Link from 'next/link';
 import {
+  ArrowRight,
   Check,
   Copy,
   Download,
-  Flame,
   Globe,
-  Image as ImageIcon,
+  Images,
+  Lock,
   Palette,
-  RotateCcw,
+  Play,
   Sparkles,
   Trash2,
-  Unlock,
+  type LucideIcon,
 } from 'lucide-react';
-import type { DeckJSON, DeckTheme, HighSignalSlices, RoastLevel } from '@/lib/schema/deck';
+import type { DeckJSON, HighSignalSlices } from '@/lib/schema/deck';
 import { formatWhatsAppReceipt } from '@/lib/export/whatsapp-receipt';
 import { generateStandaloneHtml } from '@/lib/export/html-exporter';
-import {
-  ASPECT_RATIO_DIMENSIONS,
-  exportNodeToPng,
-  type ExportAspectRatio,
-} from '@/lib/export/png-exporter';
-import { THEME_LIST, THEME_REGISTRY } from '@/lib/themes/registry';
+import { exportNodeToPng, type ExportAspectRatio } from '@/lib/export/png-exporter';
 import type { DeckTTL } from '@/lib/storage/types';
 import { formatNaira, PRO_PASS_PRICE_KOBO } from '@/lib/payments/types';
+import { chatFingerprint } from '@/lib/pro/fingerprint';
+import {
+  loadPublishedLink,
+  savePass,
+  savePendingCheckout,
+  savePublishedLink,
+  type ProPass,
+  type PublishedLink,
+} from '@/lib/pro/client';
+import { PosterShareCard } from './PosterShareCard';
+import { StorySlide, TOTAL_STORY_SLIDES } from './StorySlide';
 
 interface ShareStudioProps {
   deck: DeckJSON;
   slices?: HighSignalSlices;
-  hostedId?: string;
+  /** Someone viewing a published /w/:id link (not the creator). */
   readOnly?: boolean;
-  proUnlocked: boolean;
+  isDemo?: boolean;
+  pass: ProPass | null;
+  onPassChange: (pass: ProPass) => void;
   onUpdateDeck: (updater: (prev: DeckJSON) => DeckJSON) => void;
-  onChangeRoastLevel: (level: RoastLevel) => void;
-  onUnlockPro: () => void;
   onReplay: () => void;
 }
 
-const ROAST_LEVELS: { value: RoastLevel; label: string }[] = [
-  { value: 'wholesome', label: 'Wholesome' },
-  { value: 'unhinged', label: 'Mildly Unhinged' },
-  { value: 'chaos', label: 'Full Chaos' },
-];
+type AiStatus = 'idle' | 'loading' | 'done' | 'fallback' | 'error';
 
 export function ShareStudio({
   deck,
   slices,
-  hostedId,
   readOnly = false,
-  proUnlocked,
+  isDemo = false,
+  pass,
+  onPassChange,
   onUpdateDeck,
-  onChangeRoastLevel,
-  onUnlockPro,
   onReplay,
 }: ShareStudioProps) {
+  const fingerprint = useMemo(() => chatFingerprint(deck.telemetry), [deck.telemetry]);
+  const safeName = deck.meta.groupName.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'communitea';
+  // The PNG share card is free for everyone (it's what spreads the app); the story pack is Pro.
+  const canStoryPack = !!pass;
+
   const pngCardRef = useRef<HTMLDivElement>(null);
+  const packRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   const [copied, setCopied] = useState(false);
   const [aspectRatio, setAspectRatio] = useState<ExportAspectRatio>('story');
   const [exportingPng, setExportingPng] = useState(false);
-
-  const [aiLoading, setAiLoading] = useState(false);
-  const [aiProviderLabel, setAiProviderLabel] = useState<string | null>(null);
+  const [exportingPack, setExportingPack] = useState(false);
 
   const [ttl, setTtl] = useState<DeckTTL>('30d');
   const [publishing, setPublishing] = useState(false);
-  const [publishedInfo, setPublishedInfo] = useState<{
-    id: string;
-    url: string;
-    deleteToken: string;
-  } | null>(null);
+  const [published, setPublished] = useState<PublishedLink | null>(null);
+  const [publishError, setPublishError] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
 
+  const [aiStatus, setAiStatus] = useState<AiStatus>('idle');
+  const [aiError, setAiError] = useState<string | null>(null);
+
   const [checkoutEmail, setCheckoutEmail] = useState('');
+  const [consent, setConsent] = useState(false);
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [checkoutMsg, setCheckoutMsg] = useState<string | null>(null);
 
-  const receiptText = formatWhatsAppReceipt(deck);
-  const theme = THEME_REGISTRY[deck.meta.theme] ?? THEME_REGISTRY.neobrutalism;
+  // Restore a link published earlier from this device, so it can still be copied or deleted.
+  useEffect(() => {
+    if (!readOnly) setPublished(loadPublishedLink(fingerprint));
+  }, [fingerprint, readOnly]);
+
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
 
   const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText(receiptText);
+      await navigator.clipboard.writeText(formatWhatsAppReceipt(deck));
       setCopied(true);
       setTimeout(() => setCopied(false), 2200);
     } catch {
@@ -96,8 +108,7 @@ export function ShareStudio({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    const safeName = deck.meta.groupName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    a.download = `${safeName || 'communitea'}-wrapped.html`;
+    a.download = `${safeName}-recap.html`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -106,15 +117,78 @@ export function ShareStudio({
     if (!pngCardRef.current) return;
     setExportingPng(true);
     try {
-      const safeName = deck.meta.groupName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-      await exportNodeToPng(pngCardRef.current, safeName || 'communitea', aspectRatio);
+      await exportNodeToPng(pngCardRef.current, safeName, aspectRatio);
     } finally {
       setExportingPng(false);
     }
   };
 
-  const handleAiDeepRoast = async () => {
-    setAiLoading(true);
+  // Story pack: the hidden slide stack at the bottom renders while exportingPack is true.
+  useEffect(() => {
+    if (!exportingPack) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        await document.fonts?.ready;
+        for (let i = 0; i < TOTAL_STORY_SLIDES && !cancelled; i++) {
+          const node = packRefs.current[i];
+          if (!node) continue;
+          await exportNodeToPng(node, `${safeName}-${String(i + 1).padStart(2, '0')}`, 'story');
+          await new Promise((r) => setTimeout(r, 300));
+        }
+      } finally {
+        if (!cancelled) setExportingPack(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [exportingPack, safeName]);
+
+  const handlePublish = async () => {
+    if (!pass) return;
+    setPublishing(true);
+    setPublishError(null);
+    try {
+      const res = await fetch('/api/decks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ deck, ttl, passRef: pass.reference }),
+      });
+      const data = (await res.json().catch(() => ({}))) as Partial<PublishedLink> & { error?: string };
+      if (!res.ok || !data.id || !data.url || !data.deleteToken) {
+        setPublishError(data.error ?? 'Could not publish the link. Please try again.');
+        return;
+      }
+      const link: PublishedLink = {
+        id: data.id,
+        url: data.url,
+        deleteToken: data.deleteToken,
+        expiresAt: data.expiresAt ?? null,
+      };
+      savePublishedLink(fingerprint, link);
+      setPublished(link);
+    } finally {
+      setPublishing(false);
+    }
+  };
+
+  const handleDeletePublished = async () => {
+    if (!published) return;
+    const res = await fetch(
+      `/api/decks/${published.id}?token=${encodeURIComponent(published.deleteToken)}`,
+      { method: 'DELETE' }
+    );
+    if (res.ok || res.status === 404) {
+      savePublishedLink(fingerprint, null);
+      setPublished(null);
+    }
+  };
+
+  const handleAiRoast = async () => {
+    if (!pass) return;
+    setAiStatus('loading');
+    setAiError(null);
     try {
       const payloadSlices: HighSignalSlices = slices ?? {
         loudestDaysSnippets: [],
@@ -128,11 +202,11 @@ export function ShareStudio({
           text: q.text,
         })),
       };
-
       const res = await fetch('/api/narrative', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          passRef: pass.reference,
           groupName: deck.meta.groupName,
           roastLevel: deck.meta.roastLevel,
           telemetry: deck.telemetry,
@@ -142,52 +216,35 @@ export function ShareStudio({
           slices: payloadSlices,
         }),
       });
-      if (res.ok) {
-        const data = (await res.json()) as {
-          narrative: DeckJSON['narrative'];
-          provider: string;
-        };
-        onUpdateDeck((prev) => ({ ...prev, narrative: data.narrative }));
-        setAiProviderLabel(data.provider);
+      const data = (await res.json().catch(() => ({}))) as {
+        narrative?: DeckJSON['narrative'];
+        provider?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.narrative) {
+        setAiStatus('error');
+        setAiError(data.error ?? 'The AI roast failed. Please try again.');
+        return;
       }
-    } finally {
-      setAiLoading(false);
-    }
-  };
-
-  const handlePublish = async () => {
-    setPublishing(true);
-    try {
-      const res = await fetch('/api/decks', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ deck, ttl }),
-      });
-      if (res.ok) {
-        const data = (await res.json()) as {
-          id: string;
-          url: string;
-          deleteToken: string;
-        };
-        setPublishedInfo(data);
+      if (data.provider === 'deterministic-fallback') {
+        // No AI key on the server (or the AI call failed): keep the deck as it is.
+        setAiStatus('fallback');
+        return;
       }
-    } finally {
-      setPublishing(false);
+      const narrative = data.narrative;
+      onUpdateDeck((prev) => ({ ...prev, narrative }));
+      setAiStatus('done');
+    } catch {
+      setAiStatus('error');
+      setAiError('The AI roast failed. Please try again.');
     }
   };
 
-  const handleDeletePublished = async () => {
-    if (!publishedInfo) return;
-    const res = await fetch(
-      `/api/decks/${publishedInfo.id}?token=${encodeURIComponent(publishedInfo.deleteToken)}`,
-      { method: 'DELETE' }
-    );
-    if (res.ok) {
-      setPublishedInfo(null);
+  const handleCheckout = async () => {
+    if (!consent) {
+      setCheckoutMsg('Please tick the notice above to continue.');
+      return;
     }
-  };
-
-  const handleNairaCheckout = async () => {
     if (!checkoutEmail.includes('@')) {
       setCheckoutMsg('Enter a valid email to continue.');
       return;
@@ -195,14 +252,18 @@ export function ShareStudio({
     setCheckoutBusy(true);
     setCheckoutMsg(null);
     try {
-      const targetDeckId = publishedInfo?.id ?? hostedId;
       const initRes = await fetch('/api/checkout/initialize', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: checkoutEmail, deckId: targetDeckId }),
+        body: JSON.stringify({ email: checkoutEmail, consent: true }),
       });
       if (!initRes.ok) {
-        setCheckoutMsg('Could not initialize NGN checkout.');
+        const errData = (await initRes.json().catch(() => ({}))) as { error?: string };
+        setCheckoutMsg(
+          initRes.status === 400 && errData.error
+            ? errData.error
+            : 'Could not start checkout. Please try again in a moment.'
+        );
         return;
       }
       const initData = (await initRes.json()) as {
@@ -212,313 +273,438 @@ export function ShareStudio({
       };
 
       if (initData.provider === 'crosspoint' && initData.authorizationUrl) {
+        savePendingCheckout(fingerprint);
         window.location.href = initData.authorizationUrl;
         return;
       }
 
+      // Sandbox provider: confirm straight away.
       const verifyRes = await fetch('/api/checkout/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reference: initData.reference, deckId: targetDeckId }),
+        body: JSON.stringify({ reference: initData.reference }),
       });
       if (verifyRes.ok) {
-        onUnlockPro();
-        setCheckoutMsg(`Pro Pass unlocked! Ref: ${initData.reference}`);
+        const newPass: ProPass = { reference: initData.reference, fingerprint };
+        savePass(newPass);
+        onPassChange(newPass);
       } else {
-        setCheckoutMsg('Verification failed.');
+        setCheckoutMsg('Payment could not be verified.');
       }
     } finally {
       setCheckoutBusy(false);
     }
   };
 
+  const scrollToPro = () =>
+    document.getElementById('pro-pass')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
   return (
-    <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr] items-start w-full">
-      {/* Left: Exportable Share Card + Receipt */}
-      <div className="space-y-4">
-        <div
+    <div className="grid w-full items-start gap-6 lg:grid-cols-[1fr_400px]">
+      {/* Left: the share card and its export controls */}
+      <div className="flex flex-col items-center gap-4">
+        <PosterShareCard
           ref={pngCardRef}
-          className={`${theme.cardClass} ${theme.slideColors[0]} ${theme.textClass} rounded-2xl p-6`}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className={`${theme.pillClass} px-3 py-1 text-[11px] font-black uppercase tracking-widest`}>
-              COMMUNITEA RECEIPT
-            </span>
-            <span className={`${theme.innerCardClass} px-2.5 py-1 font-mono-code text-xs font-bold`}>
-              CHAOS {deck.narrative.chaosScore}/100
-            </span>
+          deck={deck}
+          dark={deck.meta.theme !== 'poster'}
+          ratio={aspectRatio}
+        />
+
+        <div className="flex w-full max-w-[480px] flex-col gap-2.5">
+          <div className="grid grid-cols-3 gap-1 rounded-full border border-cream/15 p-1">
+            {(['story', 'square', 'wide'] as ExportAspectRatio[]).map((ratio) => (
+              <button
+                key={ratio}
+                type="button"
+                onClick={() => setAspectRatio(ratio)}
+                className={`rounded-full px-2 py-1.5 text-[11px] font-bold capitalize transition-colors ${
+                  aspectRatio === ratio ? 'bg-acid text-ink' : 'text-cream/60 hover:text-cream'
+                }`}
+              >
+                {ratio}
+              </button>
+            ))}
           </div>
-
-          <h2 className="font-display mt-4 text-3xl font-black uppercase">{deck.meta.groupName}</h2>
-          <p className="mt-1 text-sm font-bold opacity-85">{deck.narrative.tagline}</p>
-
-          <pre className={`${theme.innerCardClass} mt-4 max-h-72 overflow-y-auto whitespace-pre-wrap rounded-xl p-4 font-mono-code text-xs leading-relaxed`}>
-            {receiptText}
-          </pre>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex flex-wrap gap-2.5">
-          <button
-            type="button"
-            onClick={onReplay}
-            className="neo-btn inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2.5 text-xs font-black text-zinc-950"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            Replay
-          </button>
-
-          <button
-            type="button"
-            onClick={() => void handleCopy()}
-            className="neo-btn inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-2.5 text-xs font-black text-zinc-950"
-          >
-            {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-            {copied ? 'Copied!' : 'Copy WhatsApp Summary'}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleDownloadHtml}
-            className="neo-btn inline-flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-black text-zinc-950"
-          >
-            <Download className="h-4 w-4" />
-            .html
-          </button>
-        </div>
-      </div>
-
-      {/* Right: Functional Studio Controls */}
-      <div className="space-y-4">
-        {/* Theme & PNG Export */}
-        <div className="glass-panel rounded-2xl p-5 space-y-4">
-          <div>
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-zinc-300">
-              <Palette className="h-4 w-4 text-[#25D366]" />
-              <span>Deck Theme</span>
-            </div>
-            <div className="mt-2.5 grid grid-cols-2 gap-2">
-              {THEME_LIST.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() =>
-                    onUpdateDeck((prev) => ({
-                      ...prev,
-                      meta: { ...prev.meta, theme: t.id as DeckTheme },
-                    }))
-                  }
-                  className={`rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-all ${
-                    deck.meta.theme === t.id
-                      ? 'border-[#25D366] bg-[#25D366]/15 text-[#25D366]'
-                      : 'border-white/10 bg-zinc-950/60 text-zinc-300 hover:border-white/25'
-                  }`}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="border-t border-white/10 pt-3">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-zinc-300">
-              <ImageIcon className="h-4 w-4 text-amber-400" />
-              <span>PNG Story Card</span>
-            </div>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {(Object.keys(ASPECT_RATIO_DIMENSIONS) as ExportAspectRatio[]).map((ratio) => (
-                <button
-                  key={ratio}
-                  type="button"
-                  onClick={() => setAspectRatio(ratio)}
-                  className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold ${
-                    aspectRatio === ratio
-                      ? 'border-amber-400 bg-amber-400/15 text-amber-300'
-                      : 'border-white/10 bg-zinc-950/60 text-zinc-400'
-                  }`}
-                >
-                  {ASPECT_RATIO_DIMENSIONS[ratio].label}
-                </button>
-              ))}
-            </div>
+          <div className="flex gap-2">
             <button
               type="button"
               disabled={exportingPng}
               onClick={() => void handleDownloadPng()}
-              className="mt-2.5 w-full rounded-xl bg-white/10 px-4 py-2 text-xs font-bold text-white hover:bg-white/20 disabled:opacity-50"
+              className={`${BTN_PRIMARY} flex-1`}
             >
-              {exportingPng ? 'Rendering PNG…' : 'Download PNG Card'}
+              <Download className="h-4 w-4" />
+              {exportingPng ? 'Rendering…' : 'Download PNG'}
             </button>
-          </div>
-        </div>
-
-        {/* Roast & Pre-Publish Editor */}
-        {!readOnly && (
-          <div className="glass-panel rounded-2xl p-5 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-300">
-                <Flame className="h-4 w-4 text-amber-400" />
-                <span>Roast &amp; Edit Narrative</span>
-              </span>
-              {aiProviderLabel && (
-                <span className="font-mono-code text-[10px] text-[#25D366]">{aiProviderLabel}</span>
-              )}
-            </div>
-
-            <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-white/10 bg-zinc-950/70 p-1">
-              {ROAST_LEVELS.map((lvl) => (
+            {!readOnly &&
+              (canStoryPack ? (
                 <button
-                  key={lvl.value}
                   type="button"
-                  onClick={() => onChangeRoastLevel(lvl.value)}
-                  className={`rounded-lg px-2 py-1.5 text-xs font-semibold ${
-                    deck.meta.roastLevel === lvl.value
-                      ? 'bg-[#25D366] text-zinc-950'
-                      : 'text-zinc-400 hover:text-white'
-                  }`}
+                  disabled={exportingPack}
+                  onClick={() => setExportingPack(true)}
+                  className={`${BTN_SECONDARY} flex-1`}
+                  title="All 10 slides as 1080×1920 PNGs"
                 >
-                  {lvl.label}
+                  <Images className="h-4 w-4" />
+                  {exportingPack ? 'Exporting slides…' : 'Story pack (10 PNGs)'}
                 </button>
+              ) : (
+                <LockedButton label="Story pack" onClick={scrollToPro} />
               ))}
-            </div>
-
-            <div className="space-y-2">
-              <input
-                type="text"
-                value={deck.meta.groupName}
-                onChange={(e) =>
-                  onUpdateDeck((prev) => ({
-                    ...prev,
-                    meta: { ...prev.meta, groupName: e.target.value },
-                  }))
-                }
-                aria-label="Edit group name"
-                className="w-full rounded-lg border border-white/10 bg-zinc-950/70 px-3 py-1.5 text-xs text-white outline-none focus:border-[#25D366]"
-                placeholder="Group Name"
-              />
-              <input
-                type="text"
-                value={deck.narrative.tagline}
-                onChange={(e) =>
-                  onUpdateDeck((prev) => ({
-                    ...prev,
-                    narrative: { ...prev.narrative, tagline: e.target.value },
-                  }))
-                }
-                aria-label="Edit tagline"
-                className="w-full rounded-lg border border-white/10 bg-zinc-950/70 px-3 py-1.5 text-xs text-white outline-none focus:border-[#25D366]"
-                placeholder="Tagline"
-              />
-            </div>
-
-            <button
-              type="button"
-              disabled={aiLoading}
-              onClick={() => void handleAiDeepRoast()}
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2 text-xs font-black text-zinc-950 hover:bg-amber-300 disabled:opacity-50"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              {aiLoading ? 'Generating AI Roast…' : 'Generate AI Deep Roast'}
-            </button>
           </div>
-        )}
-
-        {/* Hosted Link (/w/:id) */}
-        {!readOnly && (
-          <div className="glass-panel rounded-2xl p-5 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-300">
-                <Globe className="h-4 w-4 text-[#25D366]" />
-                <span>Shareable Hosted Link</span>
-              </span>
-              <select
-                value={ttl}
-                onChange={(e) => setTtl(e.target.value as DeckTTL)}
-                aria-label="Link expiration"
-                className="rounded-lg border border-white/10 bg-zinc-950 px-2 py-1 text-[11px] text-zinc-300"
-              >
-                <option value="7d">Expires: 7 days</option>
-                <option value="30d">Expires: 30 days</option>
-                <option value="never">Never expires</option>
-              </select>
-            </div>
-
-            {!publishedInfo ? (
-              <button
-                type="button"
-                disabled={publishing}
-                onClick={() => void handlePublish()}
-                className="w-full rounded-xl bg-[#25D366] px-4 py-2.5 text-xs font-black text-zinc-950 hover:bg-[#22c55e] disabled:opacity-50"
-              >
-                {publishing ? 'Publishing…' : 'Publish /w/:id Link'}
-              </button>
-            ) : (
-              <div className="space-y-2 rounded-xl border border-[#25D366]/30 bg-[#25D366]/10 p-3">
-                <p className="font-mono-code text-xs text-[#25D366] break-all">
-                  {typeof window !== 'undefined' ? `${window.location.origin}${publishedInfo.url}` : publishedInfo.url}
-                </p>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const fullUrl = `${window.location.origin}${publishedInfo.url}`;
-                      void navigator.clipboard.writeText(fullUrl);
-                      setCopiedLink(true);
-                      setTimeout(() => setCopiedLink(false), 2000);
-                    }}
-                    className="flex-1 rounded-lg bg-[#25D366] px-3 py-1.5 text-xs font-bold text-zinc-950"
-                  >
-                    {copiedLink ? 'Copied Link!' : 'Copy Link'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void handleDeletePublished()}
-                    className="inline-flex items-center gap-1 rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-1.5 text-xs font-bold text-rose-200"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    Delete
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Naira Pro Pass Checkout */}
-        <div className="glass-panel rounded-2xl p-5 space-y-2.5">
-          <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-300">
-              <Unlock className="h-4 w-4 text-amber-400" />
-              <span>Pro Pass ({formatNaira(PRO_PASS_PRICE_KOBO)})</span>
-            </span>
-            {proUnlocked && (
-              <span className="rounded-full bg-[#25D366]/20 px-2.5 py-0.5 text-[10px] font-bold text-[#25D366]">
-                UNLOCKED
-              </span>
-            )}
-          </div>
-          {!proUnlocked && (
-            <div className="flex gap-2">
-              <input
-                type="email"
-                value={checkoutEmail}
-                onChange={(e) => setCheckoutEmail(e.target.value)}
-                placeholder="you@example.com"
-                className="flex-1 rounded-lg border border-white/10 bg-zinc-950/70 px-3 py-1.5 text-xs text-white outline-none focus:border-[#25D366]"
-              />
-              <button
-                type="button"
-                disabled={checkoutBusy}
-                onClick={() => void handleNairaCheckout()}
-                className="rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-black text-zinc-950 hover:bg-amber-300 disabled:opacity-50"
-              >
-                {checkoutBusy ? 'Processing…' : `Pay ${formatNaira(PRO_PASS_PRICE_KOBO)}`}
-              </button>
-            </div>
-          )}
-          {checkoutMsg && <p className="text-[11px] text-zinc-300">{checkoutMsg}</p>}
         </div>
       </div>
+
+      {/* Right: share, look, Pro */}
+      <div className="space-y-4">
+        {readOnly ? (
+          <Panel title="Make your own" icon={Sparkles}>
+            <p className="text-sm text-cream/70">
+              Turn your own WhatsApp group chat into a story like this. The chat file is read in your
+              browser and never uploaded.
+            </p>
+            <div className="mt-4 flex flex-col gap-2">
+              <Link href="/" className={BTN_PRIMARY}>
+                Make one for your group
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <button type="button" onClick={() => void handleCopy()} className={BTN_SECONDARY}>
+                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                {copied ? 'Copied!' : 'Copy WhatsApp summary'}
+              </button>
+            </div>
+          </Panel>
+        ) : (
+          <>
+            <Panel
+              title="Share"
+              icon={Globe}
+              right={
+                pass && !published ? (
+                  <select
+                    value={ttl}
+                    onChange={(e) => setTtl(e.target.value as DeckTTL)}
+                    aria-label="Link expiration"
+                    className="rounded-full border border-cream/15 bg-ink px-2.5 py-1 text-[11px] font-bold text-cream/80 outline-none focus:border-acid"
+                  >
+                    <option value="7d">Expires in 7 days</option>
+                    <option value="30d">Expires in 30 days</option>
+                    <option value="never">Never expires</option>
+                  </select>
+                ) : null
+              }
+            >
+              {published ? (
+                <div className="space-y-2.5 rounded-2xl border border-acid/30 bg-acid/10 p-3">
+                  <p className="break-all font-mono-code text-xs text-acid">{`${origin}${published.url}`}</p>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void navigator.clipboard.writeText(`${origin}${published.url}`);
+                        setCopiedLink(true);
+                        setTimeout(() => setCopiedLink(false), 2000);
+                      }}
+                      className={`${BTN_PRIMARY} flex-1`}
+                    >
+                      {copiedLink ? 'Copied link!' : 'Copy link'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleDeletePublished()}
+                      className="inline-flex items-center gap-1 rounded-full border border-rose-400/40 px-3.5 py-2 text-xs font-bold text-rose-200 hover:bg-rose-500/15"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Delete
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-cream/60">
+                    {published.expiresAt
+                      ? `Expires ${new Date(published.expiresAt).toLocaleDateString()}.`
+                      : 'Never expires.'}{' '}
+                    You can delete it any time from this device.
+                  </p>
+                </div>
+              ) : pass ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={publishing}
+                    onClick={() => void handlePublish()}
+                    className={`${BTN_PRIMARY} w-full`}
+                  >
+                    <Globe className="h-4 w-4" />
+                    {publishing ? 'Publishing…' : 'Publish shareable link'}
+                  </button>
+                  <p className="mt-2 text-[11px] leading-snug text-cream/55">
+                    Stores this deck, including names and quoted messages, on our server until the link
+                    expires or you delete it.
+                  </p>
+                  {publishError && <p className="mt-2 text-[11px] text-rose-200">{publishError}</p>}
+                </>
+              ) : (
+                <LockedButton label="Publish shareable link" onClick={scrollToPro} wide />
+              )}
+
+              <div className="mt-4 flex flex-col gap-2 border-t border-cream/10 pt-4">
+                <button type="button" onClick={() => void handleCopy()} className={BTN_SECONDARY}>
+                  {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                  {copied ? 'Copied!' : 'Copy WhatsApp summary'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDownloadHtml}
+                  className="self-center text-[11px] font-bold text-cream/50 underline-offset-2 hover:text-cream hover:underline"
+                >
+                  Download as .html file (works offline)
+                </button>
+              </div>
+            </Panel>
+
+            <Panel title="Look" icon={Palette}>
+              <div className="grid grid-cols-2 gap-1 rounded-full border border-cream/15 p-1">
+                {(
+                  [
+                    ['poster-dark', 'Dark'],
+                    ['poster', 'Light'],
+                  ] as const
+                ).map(([id, label]) => {
+                  const active =
+                    id === 'poster' ? deck.meta.theme === 'poster' : deck.meta.theme !== 'poster';
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() =>
+                        onUpdateDeck((prev) => ({ ...prev, meta: { ...prev.meta, theme: id } }))
+                      }
+                      className={`rounded-full px-2 py-1.5 text-xs font-bold transition-colors ${
+                        active ? 'bg-acid text-ink' : 'text-cream/60 hover:text-cream'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            </Panel>
+
+            <section id="pro-pass" className="rounded-3xl border border-acid/40 bg-navy p-5">
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <h3 className="font-poster flex items-center gap-2 text-lg text-cream">
+                  <Sparkles className="h-4 w-4 text-acid" strokeWidth={2.5} />
+                  Pro Pass
+                </h3>
+                {pass ? (
+                  <span className="rounded-full bg-acid px-2.5 py-0.5 text-[10px] font-black text-ink">
+                    UNLOCKED
+                  </span>
+                ) : (
+                  <span className="font-poster text-lg text-acid">{formatNaira(PRO_PASS_PRICE_KOBO)}</span>
+                )}
+              </div>
+
+              {pass ? (
+                <ProUnlocked
+                  aiStatus={aiStatus}
+                  aiError={aiError}
+                  onRoast={() => void handleAiRoast()}
+                  onWatch={onReplay}
+                />
+              ) : isDemo ? (
+                <p className="text-sm text-cream/70">
+                  This is a demo deck.{' '}
+                  <Link href="/" className="font-bold text-acid hover:underline">
+                    Upload your own chat
+                  </Link>{' '}
+                  to get Pro for your group.
+                </p>
+              ) : (
+                <>
+                  <p className="text-sm text-cream/70">One payment, for this group chat:</p>
+                  <ul className="mt-2 space-y-1.5 text-sm text-cream">
+                    {PRO_FEATURES.map((f) => (
+                      <li key={f} className="flex gap-2">
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-acid" strokeWidth={3} />
+                        {f}
+                      </li>
+                    ))}
+                  </ul>
+
+                  <label className="mt-4 flex cursor-pointer gap-2.5 rounded-2xl border border-cream/15 bg-ink/60 p-3">
+                    <input
+                      type="checkbox"
+                      checked={consent}
+                      onChange={(e) => setConsent(e.target.checked)}
+                      className="mt-0.5 h-4 w-4 shrink-0 accent-[#2BD96B]"
+                    />
+                    <span className="text-[11px] leading-relaxed text-cream/75">
+                      I understand Pro sends data off my device.{' '}
+                      <strong className="text-cream">AI roast:</strong> a sample of messages from this
+                      chat, including names unless I aliased them, is sent to an AI provider (Google
+                      Gemini or OpenAI) to write the awards and highlights.{' '}
+                      <strong className="text-cream">Shareable link:</strong> the finished deck,
+                      including names and quoted messages, is stored on CommuniTea&apos;s servers until
+                      the link expires or I delete it. My raw chat file is never uploaded.
+                    </span>
+                  </label>
+
+                  <div className="mt-3 flex gap-2">
+                    <input
+                      type="email"
+                      value={checkoutEmail}
+                      onChange={(e) => setCheckoutEmail(e.target.value)}
+                      placeholder="you@example.com"
+                      aria-label="Email for the Pro Pass receipt"
+                      className={`${INPUT} flex-1`}
+                    />
+                    <button
+                      type="button"
+                      disabled={checkoutBusy || !consent}
+                      onClick={() => void handleCheckout()}
+                      className={BTN_PRIMARY}
+                    >
+                      {checkoutBusy ? 'Processing…' : `Pay ${formatNaira(PRO_PASS_PRICE_KOBO)}`}
+                    </button>
+                  </div>
+                  {checkoutMsg && <p className="mt-2 text-[11px] text-cream/70">{checkoutMsg}</p>}
+                </>
+              )}
+            </section>
+          </>
+        )}
+      </div>
+
+      {/* Off-screen slides for the story pack export */}
+      {exportingPack && (
+        <div aria-hidden style={{ position: 'fixed', left: -20000, top: 0 }}>
+          {Array.from({ length: TOTAL_STORY_SLIDES }, (_, i) => (
+            <div
+              key={i}
+              ref={(el) => {
+                packRefs.current[i] = el;
+              }}
+              style={{
+                width: 360,
+                height: 640,
+                background: deck.meta.theme === 'poster' ? '#0B1033' : '#0B0B12',
+              }}
+            >
+              <StorySlide deck={deck} slideIndex={i} />
+            </div>
+          ))}
+        </div>
+      )}
     </div>
+  );
+}
+
+const PRO_FEATURES = [
+  'AI roast: awards, member dossiers and chaos highlights written from your chat',
+  'Shareable link with its own preview card',
+  'Story pack: all 10 slides as PNGs for WhatsApp Status',
+];
+
+function ProUnlocked({
+  aiStatus,
+  aiError,
+  onRoast,
+  onWatch,
+}: {
+  aiStatus: AiStatus;
+  aiError: string | null;
+  onRoast: () => void;
+  onWatch: () => void;
+}) {
+  return (
+    <div>
+      <p className="text-sm text-cream/70">
+        Publishing and the story pack are unlocked. Want the AI to write the roast?
+      </p>
+      {aiStatus === 'done' ? (
+        <div className="mt-3 rounded-2xl border border-acid/30 bg-acid/10 p-3">
+          <p className="text-sm font-bold text-acid">Your AI roast is in.</p>
+          <button type="button" onClick={onWatch} className={`${BTN_PRIMARY} mt-2 w-full`}>
+            <Play className="h-4 w-4" />
+            Watch the new story
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          disabled={aiStatus === 'loading'}
+          onClick={onRoast}
+          className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-cobalt px-4 py-2.5 text-xs font-black text-cream transition hover:brightness-110 disabled:opacity-50"
+        >
+          <Sparkles className="h-3.5 w-3.5" />
+          {aiStatus === 'loading' ? 'Writing your roast…' : 'Generate AI roast'}
+        </button>
+      )}
+      {aiStatus === 'fallback' && (
+        <p className="mt-2 text-[11px] text-cream/70">
+          The AI isn&apos;t available right now, so your deck wasn&apos;t changed. Please try again
+          later.
+        </p>
+      )}
+      {aiStatus === 'error' && aiError && <p className="mt-2 text-[11px] text-rose-200">{aiError}</p>}
+      <p className="mt-2 text-[11px] text-cream/45">
+        Sends a sample of messages to Google Gemini or OpenAI, as agreed at checkout.
+      </p>
+    </div>
+  );
+}
+
+function LockedButton({
+  label,
+  onClick,
+  wide,
+}: {
+  label: string;
+  onClick: () => void;
+  wide?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`inline-flex items-center justify-center gap-1.5 rounded-full border border-dashed border-cream/30 px-4 py-2.5 text-xs font-bold text-cream/70 transition-colors hover:border-acid hover:text-cream ${
+        wide ? 'w-full' : 'flex-1'
+      }`}
+    >
+      <Lock className="h-3.5 w-3.5" />
+      {label}
+      <span className="rounded-full bg-acid px-1.5 py-px text-[9px] font-black text-ink">PRO</span>
+    </button>
+  );
+}
+
+const BTN_PRIMARY =
+  'inline-flex items-center justify-center gap-1.5 rounded-full bg-acid px-4 py-2.5 text-xs font-black text-ink transition hover:brightness-110 disabled:opacity-50';
+const BTN_SECONDARY =
+  'inline-flex items-center justify-center gap-1.5 rounded-full border border-cream/25 px-4 py-2.5 text-xs font-bold text-cream transition-colors hover:bg-cream/10 disabled:opacity-50';
+const INPUT =
+  'w-full rounded-full border border-cream/15 bg-ink px-4 py-2 text-xs text-cream outline-none placeholder:text-cream/35 focus:border-acid';
+
+function Panel({
+  title,
+  icon: Icon,
+  right,
+  children,
+}: {
+  title: string;
+  icon: LucideIcon;
+  right?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section className="rounded-3xl border border-cream/10 bg-navy p-5">
+      <div className="mb-3.5 flex items-center justify-between gap-3">
+        <h3 className="font-poster flex items-center gap-2 text-lg text-cream">
+          <Icon className="h-4 w-4 text-acid" strokeWidth={2.5} />
+          {title}
+        </h3>
+        {right}
+      </div>
+      {children}
+    </section>
   );
 }

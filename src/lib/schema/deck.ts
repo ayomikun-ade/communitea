@@ -1,6 +1,10 @@
 import { z } from 'zod';
 
+// Only 'poster' and 'poster-dark' are offered. The rest are retired but still
+// parse, so decks saved before the redesign keep loading (they render as Poster Dark).
 export const DeckThemeSchema = z.enum([
+  'poster',
+  'poster-dark',
   'neobrutalism',
   'glass-og',
   'retro-terminal',

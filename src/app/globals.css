@@ -4,55 +4,71 @@
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-space), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+
+  /* Poster palette */
+  --color-ink: #0b0b12;
+  --color-navy: #0b1033;
+  --color-cobalt: #2b3bff;
+  --color-acid: #2bd96b;
+  --color-cream: #f3efe4;
+  --color-peri: #9aa6ff;
 }
 
 body {
   font-family: var(--font-sans);
-  background-color: #09090b;
-  background-image:
-    radial-gradient(ellipse 75% 45% at 50% -10%, rgba(37, 211, 102, 0.14), transparent 70%),
-    radial-gradient(ellipse 55% 40% at 90% 10%, rgba(245, 158, 11, 0.08), transparent 65%);
+  background-color: #0b0b12;
+  color: #f3efe4;
 }
 
 .font-display {
   font-family: var(--font-display);
 }
 
+.font-poster {
+  font-family: var(--font-poster), var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+/* Poster theme: grid-paper background */
+.poster-grid {
+  background-color: #f3efe4;
+  background-image:
+    linear-gradient(rgba(11, 11, 18, 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(11, 11, 18, 0.09) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.poster-grid-dark {
+  background-color: #0b0b12;
+  background-image:
+    linear-gradient(rgba(243, 239, 228, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(243, 239, 228, 0.06) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* Tape bands: seamless marquee (two identical halves, scrolled by half their width) */
+@keyframes tape-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.tape-track {
+  display: inline-flex;
+  white-space: pre;
+  will-change: transform;
+  animation: tape-scroll 40s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tape-track {
+    animation: none;
+  }
+}
+
 .font-mono-code {
   font-family: var(--font-mono);
-}
-
-/* Sleek Dark & Glass surface utilities */
-.glass-panel {
-  background: rgba(24, 24, 27, 0.68);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-/* Neobrutalism Deck utilities */
-.neo-card {
-  border: 3px solid #09090b;
-  box-shadow: 6px 6px 0px #09090b;
-}
-
-.neo-card-sm {
-  border: 2.5px solid #09090b;
-  box-shadow: 4px 4px 0px #09090b;
-}
-
-.neo-btn {
-  border: 2.5px solid #09090b;
-  box-shadow: 4px 4px 0px #09090b;
-  transition: transform 120ms ease, box-shadow 120ms ease;
-}
-
-.neo-btn:hover {
-  transform: translate(-1px, -1px);
-  box-shadow: 5px 5px 0px #09090b;
-}
-
-.neo-btn:active {
-  transform: translate(2px, 2px);
-  box-shadow: 2px 2px 0px #09090b;
 }

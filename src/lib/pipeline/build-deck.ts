@@ -56,7 +56,7 @@ export function buildDeckFromWhatsAppText(
       groupName,
       platform: 'whatsapp',
       dateRange: analytics.dateRange,
-      theme: 'neobrutalism',
+      theme: 'poster',
       roastLevel,
       generatedAt: new Date().toISOString(),
     },

@@ -1,38 +1,41 @@
-'use client';
-
 import Link from 'next/link';
-import { Coffee, ShieldCheck } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
+
+export function Logo({ size = 'md' }: { size?: 'sm' | 'md' }) {
+  const dot = size === 'sm' ? 'h-7 w-7 text-[9px]' : 'h-9 w-9 text-[11px]';
+  const word = size === 'sm' ? 'text-base' : 'text-lg';
+  return (
+    <span className="flex items-center gap-2.5">
+      <span className={`font-poster flex items-center justify-center rounded-full bg-acid text-ink ${dot}`}>
+        CT
+      </span>
+      <span className={`font-poster tracking-tight text-cream ${word}`}>communitea</span>
+    </span>
+  );
+}
 
 export function Header() {
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-[#09090B]/80 backdrop-blur-xl">
+    <header className="sticky top-0 z-40 border-b border-cream/10 bg-ink/85 backdrop-blur-xl">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
-        <Link href="/" className="flex items-center gap-2.5 group">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#25D366] to-amber-400 text-zinc-950 shadow-lg shadow-[#25D366]/20 transition-transform group-hover:scale-105">
-            <Coffee className="h-5 w-5 stroke-[2.5]" />
-          </div>
-          <span className="font-display text-lg font-bold tracking-tight text-white">
-            Communi<span className="text-[#25D366]">Tea</span>
-          </span>
+        <Link href="/" className="transition-opacity hover:opacity-80">
+          <Logo />
         </Link>
 
-        <nav className="flex items-center gap-4 text-sm">
-          <a
-            href="#demos"
-            className="hidden text-zinc-400 transition-colors hover:text-white sm:inline-block"
-          >
-            Live Examples
+        <nav className="flex items-center gap-5 text-sm font-semibold">
+          <a href="#demos" className="hidden text-cream/60 transition-colors hover:text-cream sm:inline-block">
+            Examples
           </a>
           <a
             href="#how-it-works"
-            className="hidden text-zinc-400 transition-colors hover:text-white sm:inline-block"
+            className="hidden text-cream/60 transition-colors hover:text-cream sm:inline-block"
           >
-            How It Works
+            How it works
           </a>
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#25D366]/30 bg-[#25D366]/10 px-3 py-1 text-xs font-medium text-[#25D366]">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            <span>100% Local Parsing</span>
-          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-cream/20 px-3 py-1 text-xs text-cream/80">
+            <ShieldCheck className="h-3.5 w-3.5 text-acid" />
+            Parsed on your device
+          </span>
         </nav>
       </div>
     </header>

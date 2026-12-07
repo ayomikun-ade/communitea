@@ -28,7 +28,7 @@ export async function generateMetadata({
     };
   }
   const { deck } = resolved;
-  const title = `${deck.meta.groupName} — CommuniTea Wrapped`;
+  const title = `${deck.meta.groupName} — CommuniTea`;
   const description = `${deck.narrative.chaosRank} (${deck.narrative.chaosScore}/100) • ${deck.telemetry.totalMessages.toLocaleString()} messages across ${deck.telemetry.activeDays} days.`;
 
   return {
@@ -63,13 +63,13 @@ export default async function HostedDeckPage({
         <div className="glass-panel max-w-md rounded-3xl p-8">
           <h1 className="font-display text-2xl font-bold text-white">Deck Expired or Not Found</h1>
           <p className="mt-2 text-sm text-zinc-400">
-            This hosted Wrapped link may have expired or been deleted by its creator.
+            This hosted link may have expired or been deleted by its creator.
           </p>
           <Link
             href="/"
             className="mt-6 inline-block rounded-xl bg-[#25D366] px-5 py-2.5 text-sm font-bold text-zinc-950"
           >
-            Create Your Own Wrapped
+            Make Your Own
           </Link>
         </div>
       </div>
@@ -80,7 +80,6 @@ export default async function HostedDeckPage({
     <StoryPlayer
       initialDeck={resolved.deck}
       hostedId={id}
-      initialProUnlocked={resolved.proUnlocked}
       readOnly
     />
   );
