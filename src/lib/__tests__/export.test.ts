@@ -10,7 +10,7 @@ describe('exports', () => {
     if (!deck) return;
 
     const receipt = formatWhatsAppReceipt(deck);
-    expect(receipt).toContain('COMMUNITEA WRAPPED — GOSSIP ZONE');
+    expect(receipt).toContain('COMMUNITEA RECAP — GOSSIP ZONE');
     expect(receipt).toContain('5,240');
     expect(receipt).toContain('truella.');
 

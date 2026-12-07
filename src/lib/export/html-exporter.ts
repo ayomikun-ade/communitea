@@ -14,7 +14,7 @@ export function generateStandaloneHtml(deck: DeckJSON): string {
 
   const slides: string[] = [
     `<section class="slide active" style="background:#FACC15">
-      <div class="pill">COMMUNITEA WRAPPED</div>
+      <div class="pill">COMMUNITEA RECAP</div>
       <h1>${escapeHtml(meta.groupName)}</h1>
       <p class="sub">${escapeHtml(meta.dateRange.start)} → ${escapeHtml(meta.dateRange.end)} (${meta.dateRange.days} days)</p>
       <div class="big-badge">CHAOS RANK: ${escapeHtml(narrative.chaosRank.toUpperCase())} (${narrative.chaosScore}/100)</div>
@@ -71,7 +71,7 @@ export function generateStandaloneHtml(deck: DeckJSON): string {
       <div class="list">
         ${duos
           .slice(0, 4)
-          .map((d) => `<div class="item">⚡ <strong>${escapeHtml(d.a)} & ${escapeHtml(d.b)}</strong> — ${d.interactions} quick replies</div>`)
+          .map((d) => `<div class="item"><strong>${escapeHtml(d.a)} &times; ${escapeHtml(d.b)}</strong> — ${d.interactions} quick replies</div>`)
           .join('')}
       </div>
       <div class="chips">
@@ -86,7 +86,7 @@ export function generateStandaloneHtml(deck: DeckJSON): string {
       <div class="list">
         ${narrative.awards
           .map(
-            (a) => `<div class="item"><strong>${a.emoji} ${escapeHtml(a.award)}: ${escapeHtml(a.winner)}</strong><br/><small>${escapeHtml(a.reason)}</small></div>`
+            (a) => `<div class="item"><strong>${escapeHtml(a.award)}: ${escapeHtml(a.winner)}</strong><br/><small>${escapeHtml(a.reason)}</small></div>`
           )
           .join('')}
       </div>
@@ -98,7 +98,7 @@ export function generateStandaloneHtml(deck: DeckJSON): string {
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>${escapeHtml(meta.groupName)} — CommuniTea Wrapped</title>
+<title>${escapeHtml(meta.groupName)} — CommuniTea</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: system-ui, -apple-system, sans-serif; background: #09090b; color: #111; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 16px; }

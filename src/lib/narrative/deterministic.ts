@@ -131,7 +131,6 @@ export function generateDeterministicNarrative(input: NarrativeInput): DeckNarra
   }
 
   const topWord = lexicon.topWords[0]?.word;
-  const topEmoji = lexicon.topEmojis[0]?.emoji ?? '☕';
 
   const dossiers: DeckNarrative['dossiers'] = leaderboard.slice(0, 6).map((member, idx) => {
     const { archetype, badge } = buildArchetype(
@@ -145,7 +144,7 @@ export function generateDeterministicNarrative(input: NarrativeInput): DeckNarra
       roastLevel === 'wholesome'
         ? `Showed up on ${member.activeDays} days with ${member.messages.toLocaleString()} messages and ${member.stickers} stickers.`
         : roastLevel === 'chaos'
-          ? `${member.pct}% of the noise, ${member.stickers} stickers, and ${member.avgLength} chars/msg. Definitely fuels the "${topWord ?? 'tea'}" agenda ${topEmoji}.`
+          ? `${member.pct}% of the noise, ${member.stickers} stickers, and ${member.avgLength} chars/msg. Definitely fuels the "${topWord ?? 'tea'}" agenda.`
           : `Clocked ${member.messages.toLocaleString()} messages across ${member.activeDays} days (${member.stickerRate}% sticker rate).`;
 
     return {

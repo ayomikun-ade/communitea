@@ -45,9 +45,10 @@ function buildPrompt(input: NarrativeInput): string {
   };
 
   return [
-    `You are writing a Spotify Wrapped-style narrative for a WhatsApp group chat called "${input.groupName}".`,
+    `You are writing a playful year-in-review recap for a WhatsApp group chat called "${input.groupName}".`,
     `Tone: ${toneGuide}`,
     `CRITICAL RULE: Ground EVERY quote, award, and highlight strictly in the provided telemetry and message snippets. Never invent events or quotes not supported by the data.`,
+    `Do NOT use emoji in any text field. The only emoji allowed is the single "emoji" value on each award.`,
     `Return ONLY valid JSON matching this exact shape:`,
     `{`,
     `  "chaosRank": "short 2-4 word rank title",`,
