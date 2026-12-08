@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { rateLimited } from '@/lib/rate-limit';
 import { z } from 'zod';
 import { getPaymentProvider, PAYMENTS_UNAVAILABLE, PaymentsNotConfiguredError } from '@/lib/payments';
 import { PRO_PASS_PRICE_KOBO } from '@/lib/payments/types';
@@ -12,6 +13,9 @@ const InitSchema = z.object({
 });
 
 export async function POST(req: Request) {
+  const limited = rateLimited(req, 'checkout');
+  if (limited) return limited;
+
   try {
     const body = await req.json();
     const parsed = InitSchema.safeParse(body);

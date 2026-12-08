@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { rateLimited } from '@/lib/rate-limit';
 import { z } from 'zod';
 import { DeckJSONSchema } from '@/lib/schema/deck';
 import { deckStorage } from '@/lib/storage/local-store';
@@ -13,6 +14,9 @@ const PublishDeckSchema = z.object({
 });
 
 export async function POST(req: Request) {
+  const limited = rateLimited(req, 'publish');
+  if (limited) return limited;
+
   try {
     const body = await req.json();
     const parsed = PublishDeckSchema.safeParse(body);

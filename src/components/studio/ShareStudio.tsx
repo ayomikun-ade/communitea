@@ -283,7 +283,7 @@ export function ShareStudio({
       if (!initRes.ok) {
         const errData = (await initRes.json().catch(() => ({}))) as { error?: string };
         setCheckoutMsg(
-          initRes.status === 400 && errData.error
+          (initRes.status === 400 || initRes.status === 429) && errData.error
             ? errData.error
             : 'Could not start checkout. Please try again in a moment.'
         );

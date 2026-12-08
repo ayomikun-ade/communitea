@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { rateLimited } from '@/lib/rate-limit';
 import { z } from 'zod';
 import {
   DeckLexiconSchema,
@@ -39,6 +40,9 @@ const NarrativeRequestSchema = z.object({
 });
 
 export async function POST(req: Request) {
+  const limited = rateLimited(req, 'aiRoast');
+  if (limited) return limited;
+
   try {
     const body = await req.json();
     const parsed = NarrativeRequestSchema.safeParse(body);

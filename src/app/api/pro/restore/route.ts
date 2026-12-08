@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { rateLimited } from '@/lib/rate-limit';
 import { z } from 'zod';
 import { getPaymentProvider, PAYMENTS_UNAVAILABLE, PaymentsNotConfiguredError } from '@/lib/payments';
 import { CLAIM_ERRORS, isValidReference, passStore } from '@/lib/pro/pass-store';
@@ -15,6 +16,9 @@ const RestoreSchema = z.object({
  * webhook was missed), the payment provider is asked directly.
  */
 export async function POST(req: Request) {
+  const limited = rateLimited(req, 'restore');
+  if (limited) return limited;
+
   try {
     const parsed = RestoreSchema.safeParse(await req.json());
     if (!parsed.success) {
