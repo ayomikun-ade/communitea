@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   ChevronLeft,
@@ -11,6 +12,7 @@ import {
   Pencil,
   Play,
   RotateCcw,
+  Trash2,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -18,7 +20,7 @@ import { CommuniTeaSynth } from '@/lib/audio/synth';
 import type { DeckJSON, HighSignalSlices } from '@/lib/schema/deck';
 import { chatFingerprint } from '@/lib/pro/fingerprint';
 import { loadPass, savePass, takePendingCheckout, type ProPass } from '@/lib/pro/client';
-import { saveActiveDeck } from '@/lib/store/deck-session';
+import { clearActiveDeck, saveActiveDeck } from '@/lib/store/deck-session';
 import { StorySlide } from './StorySlide';
 import { storySlides } from './slides';
 import { ShareStudio } from './ShareStudio';
@@ -51,6 +53,7 @@ export function StoryPlayer({
   const [editing, setEditing] = useState(false);
   const [checkoutNotice, setCheckoutNotice] = useState<string | null>(null);
 
+  const router = useRouter();
   const synthRef = useRef<CommuniTeaSynth | null>(null);
   const fingerprint = useMemo(() => chatFingerprint(deck.telemetry), [deck.telemetry]);
   // The AI roast can add a slide, so the count follows the deck.
@@ -134,6 +137,13 @@ export function StoryPlayer({
     setSlideIdx((prev) => Math.max(0, prev - 1));
   }, [showFinale]);
 
+  const forgetChat = () => {
+    if (!window.confirm('Remove this chat from this device? You can upload it again any time.')) return;
+    synthRef.current?.stop();
+    clearActiveDeck();
+    router.push('/');
+  };
+
   const replay = () => {
     setShowFinale(false);
     setSlideIdx(0);
@@ -174,6 +184,18 @@ export function StoryPlayer({
           </Link>
 
           <div className="flex items-center gap-2">
+            {!readOnly && !isDemo && (
+              <button
+                type="button"
+                onClick={forgetChat}
+                aria-label="Forget this chat"
+                title="Remove this chat from this device"
+                className="inline-flex items-center gap-1 rounded-full border border-cream/20 px-3 py-1.5 text-xs font-bold text-cream/70 hover:border-rose-400/50 hover:text-rose-200"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Forget this chat</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={toggleAudio}
