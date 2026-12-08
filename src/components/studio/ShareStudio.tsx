@@ -18,7 +18,6 @@ import {
 } from 'lucide-react';
 import type { DeckJSON, HighSignalSlices } from '@/lib/schema/deck';
 import { formatWhatsAppReceipt } from '@/lib/export/whatsapp-receipt';
-import { generateStandaloneHtml } from '@/lib/export/html-exporter';
 import { exportNodeToPng, type ExportAspectRatio } from '@/lib/export/png-exporter';
 import type { DeckTTL } from '@/lib/storage/types';
 import { formatNaira, PRO_PASS_PRICE_KOBO } from '@/lib/payments/types';
@@ -102,17 +101,6 @@ export function ShareStudio({
     } catch {
       // ignore
     }
-  };
-
-  const handleDownloadHtml = () => {
-    const html = generateStandaloneHtml(deck);
-    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${safeName}-recap.html`;
-    a.click();
-    URL.revokeObjectURL(url);
   };
 
   const handleDownloadPng = async () => {
@@ -448,17 +436,10 @@ export function ShareStudio({
                 <LockedButton label="Publish shareable link" onClick={scrollToPro} wide />
               )}
 
-              <div className="mt-4 flex flex-col gap-2 border-t border-cream/10 pt-4">
-                <button type="button" onClick={() => void handleCopy()} className={BTN_SECONDARY}>
+              <div className="mt-4 border-t border-cream/10 pt-4">
+                <button type="button" onClick={() => void handleCopy()} className={`${BTN_SECONDARY} w-full`}>
                   {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                   {copied ? 'Copied!' : 'Copy WhatsApp summary'}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleDownloadHtml}
-                  className="self-center text-[11px] font-bold text-cream/50 underline-offset-2 hover:text-cream hover:underline"
-                >
-                  Download as .html file (works offline)
                 </button>
               </div>
             </Panel>

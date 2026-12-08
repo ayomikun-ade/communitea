@@ -18,7 +18,7 @@ export function DemoShowcase() {
           <span className="text-acid">real chat</span>
         </h2>
         <p className="max-w-sm text-sm text-cream/60">
-          Two demo groups, full stories, synth soundtrack included. Watch one before you upload yours.
+          Two demo groups, full stories, soundtrack included. Watch one before you upload yours.
         </p>
       </div>
 

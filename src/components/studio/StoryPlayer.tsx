@@ -184,7 +184,7 @@ export function StoryPlayer({
               }`}
             >
               {isAudioOn ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-              <span>{isAudioOn ? 'Synth on' : 'Synth muted'}</span>
+              <span>{isAudioOn ? 'Music on' : 'Music off'}</span>
             </button>
 
             {showFinale ? (
