@@ -2,9 +2,19 @@ import { DeckNarrativeSchema, type DeckNarrative } from '@/lib/schema/deck';
 import { generateDeterministicNarrative } from './deterministic';
 import type { NarrativeInput } from './types';
 
+/**
+ * Model IDs. Providers retire models on a schedule (gemini-2.0-flash shut down on
+ * 1 Jun 2026; gpt-4o-mini retires 14 Jan 2027), so these can be overridden per deploy
+ * with GEMINI_MODEL / OPENAI_MODEL without a code change.
+ * Defaults checked against the providers' model pages on 8 Dec 2026.
+ */
+const GEMINI_MODEL = () => process.env.GEMINI_MODEL?.trim() || 'gemini-3.5-flash-lite';
+const OPENAI_MODEL = () => process.env.OPENAI_MODEL?.trim() || 'gpt-6-luna';
+
 export interface AiNarrativeResult {
   narrative: DeckNarrative;
-  provider: 'gemini-2.0-flash' | 'gpt-4o-mini' | 'deterministic-fallback';
+  /** The model that wrote it, or 'deterministic-fallback' when no AI was used. */
+  provider: string;
 }
 
 function buildPrompt(input: NarrativeInput): string {
@@ -65,7 +75,7 @@ function buildPrompt(input: NarrativeInput): string {
 }
 
 async function callGemini(prompt: string, apiKey: string): Promise<unknown> {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL())}:generateContent?key=${encodeURIComponent(apiKey)}`;
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -77,7 +87,10 @@ async function callGemini(prompt: string, apiKey: string): Promise<unknown> {
       },
     }),
   });
-  if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
+  if (!res.ok) {
+    const detail = await res.text().catch(() => '');
+    throw new Error(`Gemini ${GEMINI_MODEL()} HTTP ${res.status}: ${detail.slice(0, 300)}`);
+  }
   const data = (await res.json()) as {
     candidates?: { content?: { parts?: { text?: string }[] } }[];
   };
@@ -94,7 +107,7 @@ async function callOpenAI(prompt: string, apiKey: string): Promise<unknown> {
       Authorization: `Bearer ${apiKey}`,
     },
     body: JSON.stringify({
-      model: 'gpt-4o-mini',
+      model: OPENAI_MODEL(),
       response_format: { type: 'json_object' },
       temperature: 0.7,
       messages: [
@@ -103,7 +116,10 @@ async function callOpenAI(prompt: string, apiKey: string): Promise<unknown> {
       ],
     }),
   });
-  if (!res.ok) throw new Error(`OpenAI HTTP ${res.status}`);
+  if (!res.ok) {
+    const detail = await res.text().catch(() => '');
+    throw new Error(`OpenAI ${OPENAI_MODEL()} HTTP ${res.status}: ${detail.slice(0, 300)}`);
+  }
   const data = (await res.json()) as {
     choices?: { message?: { content?: string } }[];
   };
@@ -113,28 +129,23 @@ async function callOpenAI(prompt: string, apiKey: string): Promise<unknown> {
 }
 
 export async function generateAiNarrative(input: NarrativeInput): Promise<AiNarrativeResult> {
-  const geminiKey = process.env.GEMINI_API_KEY;
-  const openaiKey = process.env.OPENAI_API_KEY;
+  const geminiKey = process.env.GEMINI_API_KEY?.trim();
+  const openaiKey = process.env.OPENAI_API_KEY?.trim();
+  const prompt = buildPrompt(input);
 
-  if (geminiKey) {
+  // Try each configured provider in turn; failures are logged (a retired model or bad key
+  // otherwise looks like "the AI isn't available" forever) and fall through.
+  const attempts: { name: string; run: () => Promise<unknown> }[] = [];
+  if (geminiKey) attempts.push({ name: GEMINI_MODEL(), run: () => callGemini(prompt, geminiKey) });
+  if (openaiKey) attempts.push({ name: OPENAI_MODEL(), run: () => callOpenAI(prompt, openaiKey) });
+
+  for (const attempt of attempts) {
     try {
-      const json = await callGemini(buildPrompt(input), geminiKey);
-      const parsed = DeckNarrativeSchema.safeParse(json);
-      if (parsed.success) {
-        return { narrative: parsed.data, provider: 'gemini-2.0-flash' };
-      }
-    } catch {
-      // Fall through to deterministic fallback
-    }
-  } else if (openaiKey) {
-    try {
-      const json = await callOpenAI(buildPrompt(input), openaiKey);
-      const parsed = DeckNarrativeSchema.safeParse(json);
-      if (parsed.success) {
-        return { narrative: parsed.data, provider: 'gpt-4o-mini' };
-      }
-    } catch {
-      // Fall through to deterministic fallback
+      const parsed = DeckNarrativeSchema.safeParse(await attempt.run());
+      if (parsed.success) return { narrative: parsed.data, provider: attempt.name };
+      console.error(`[narrative] ${attempt.name} returned JSON that doesn't match the schema`);
+    } catch (err) {
+      console.error(`[narrative] ${attempt.name} failed:`, err instanceof Error ? err.message : err);
     }
   }
 
