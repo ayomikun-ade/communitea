@@ -10,7 +10,7 @@ const STEPS = [
   {
     n: '01',
     title: 'Parsed on your device',
-    desc: 'Your WhatsApp .txt export is read inside your browser and the file is never uploaded. You can alias names and strip links and phone numbers first.',
+    desc: 'Your WhatsApp export is read inside your browser and the file is never uploaded. You can alias names and strip links and phone numbers first.',
   },
   {
     n: '02',

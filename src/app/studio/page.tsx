@@ -48,7 +48,7 @@ function StudioContent() {
             <span className="text-acid">loaded yet</span>
           </h1>
           <p className="mt-3 text-sm text-cream/60">
-            Drop a WhatsApp <code className="text-acid">.txt</code> export on the home page, or watch one
+            Drop a WhatsApp export on the home page, or watch one
             of the demo groups.
           </p>
           <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">

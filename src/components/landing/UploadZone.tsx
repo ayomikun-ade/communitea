@@ -7,6 +7,7 @@ import { buildDeckFromWhatsAppText, type BuildDeckResult } from '@/lib/pipeline/
 import type { DateOrder } from '@/lib/parsers/types';
 import type { RoastLevel } from '@/lib/schema/deck';
 import { saveActiveDeck } from '@/lib/store/deck-session';
+import { ChatFileError, readChatFile, type ChatFile } from '@/lib/parsers/chat-file';
 
 const ROAST_OPTIONS: { value: RoastLevel; label: string; hint: string }[] = [
   { value: 'wholesome', label: 'Wholesome', hint: 'Warm & celebratory' },
@@ -95,7 +96,7 @@ export function UploadZone() {
       if (result.deck.telemetry.totalMessages === 0) {
         setStatus('error');
         setErrorMsg(
-          'No WhatsApp messages were detected in this file. Make sure you exported a chat .txt file without media.'
+          'No WhatsApp messages were detected in this file. Export the chat again and choose "Without Media".'
         );
         return;
       }
@@ -115,13 +116,17 @@ export function UploadZone() {
   };
 
   const handleFile = async (file: File) => {
-    if (!file.name.toLowerCase().endsWith('.txt')) {
+    let chat: ChatFile;
+    try {
+      chat = await readChatFile(file);
+    } catch (err) {
       setStatus('error');
-      setErrorMsg('Please upload a WhatsApp .txt chat export.');
+      setErrorMsg(
+        err instanceof ChatFileError ? err.message : "That file couldn't be read. Please try again."
+      );
       return;
     }
-    const text = await file.text();
-    await runPipeline(text, file.name);
+    await runPipeline(chat.text, chat.fileName);
   };
 
   const onDrop = (e: DragEvent<HTMLDivElement>) => {
@@ -218,7 +223,7 @@ export function UploadZone() {
         <input
           ref={inputRef}
           type="file"
-          accept=".txt,text/plain"
+          accept=".txt,.zip,text/plain,application/zip"
           onChange={onFileChange}
           className="hidden"
         />
@@ -235,10 +240,11 @@ export function UploadZone() {
               <Upload className="h-7 w-7" strokeWidth={2.5} />
             </div>
             <p className="font-poster text-xl text-cream sm:text-2xl">
-              Drop your <span className="text-acid">.txt</span> export here
+              Drop your <span className="text-acid">WhatsApp export</span> here
             </p>
             <p className="mt-1.5 max-w-md text-sm text-cream/60">
-              Or click to browse. iOS and Android exports, polls, stickers and huge chats all work.
+              Or click to browse. The .zip from iPhone or the .txt from Android: polls, stickers and
+              huge chats all work.
             </p>
             <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-cream/15 px-3.5 py-1.5 text-xs font-semibold text-cream/80">
               <Lock className="h-3.5 w-3.5 text-acid" />
@@ -316,7 +322,8 @@ export function UploadZone() {
               <p className="font-poster text-sm text-cream">iPhone</p>
               <p className="mt-1 text-cream/60">
                 Open the group → tap the group name → <strong>Export Chat</strong> → choose{' '}
-                <strong>Without Media</strong> → unzip if needed and drop the <code>.txt</code> file.
+                <strong>Without Media</strong> → save to Files, then drop the <code>.zip</code> here
+                as it is.
               </p>
             </div>
             <div>
