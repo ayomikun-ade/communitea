@@ -8,10 +8,12 @@ import {
   ChevronLeft,
   ChevronRight,
   FastForward,
+  Moon,
   Pause,
   Pencil,
   Play,
   RotateCcw,
+  Sun,
   Trash2,
   Volume2,
   VolumeX,
@@ -140,6 +142,14 @@ export function StoryPlayer({
     setSlideIdx((prev) => Math.max(0, prev - 1));
   }, [showFinale]);
 
+  // Dark/light is chosen while watching, not after: it applies to every slide at once.
+  const isLight = deck.meta.theme === 'poster';
+  const toggleTheme = () =>
+    setDeck((prev) => ({
+      ...prev,
+      meta: { ...prev.meta, theme: prev.meta.theme === 'poster' ? 'poster-dark' : 'poster' },
+    }));
+
   const forgetChat = () => {
     if (!window.confirm('Remove this chat from this device? You can upload it again any time.')) return;
     synthRef.current?.stop();
@@ -213,6 +223,16 @@ export function StoryPlayer({
                 <span className="hidden sm:inline">Forget this chat</span>
               </button>
             )}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={isLight ? 'Switch to dark slides' : 'Switch to light slides'}
+              title={isLight ? 'Dark slides' : 'Light slides'}
+              className="inline-flex items-center gap-1.5 rounded-full border border-cream/20 px-3 py-1.5 text-xs font-bold text-cream/70 hover:bg-cream/10"
+            >
+              {isLight ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
+              <span className="hidden sm:inline">{isLight ? 'Dark' : 'Light'}</span>
+            </button>
             <button
               type="button"
               onClick={toggleAudio}

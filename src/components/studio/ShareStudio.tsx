@@ -10,7 +10,6 @@ import {
   Globe,
   Images,
   Lock,
-  Palette,
   Play,
   Sparkles,
   Trash2,
@@ -473,34 +472,6 @@ export function ShareStudio({
                   {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                   {copied ? 'Copied!' : 'Copy WhatsApp summary'}
                 </button>
-              </div>
-            </Panel>
-
-            <Panel title="Look" icon={Palette}>
-              <div className="grid grid-cols-2 gap-1 rounded-full border border-cream/15 p-1">
-                {(
-                  [
-                    ['poster-dark', 'Dark'],
-                    ['poster', 'Light'],
-                  ] as const
-                ).map(([id, label]) => {
-                  const active =
-                    id === 'poster' ? deck.meta.theme === 'poster' : deck.meta.theme !== 'poster';
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() =>
-                        onUpdateDeck((prev) => ({ ...prev, meta: { ...prev.meta, theme: id } }))
-                      }
-                      className={`rounded-full px-2 py-1.5 text-xs font-bold transition-colors ${
-                        active ? 'bg-acid text-ink' : 'text-cream/60 hover:text-cream'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
               </div>
             </Panel>
 

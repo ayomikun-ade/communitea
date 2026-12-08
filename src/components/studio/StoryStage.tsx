@@ -100,7 +100,7 @@ export function StoryStage({
   return (
     <div ref={boxRef} className="flex min-h-0 w-full flex-1 items-center justify-center">
       <div
-        className="relative cursor-pointer select-none"
+        className="relative cursor-pointer select-none rounded-2xl ring-1 ring-cream/10"
         style={{ width, height, touchAction: 'pan-y', WebkitTouchCallout: 'none' }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
