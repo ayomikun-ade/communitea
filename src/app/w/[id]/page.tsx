@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getDemoDeck } from '@/lib/demo/demos';
-import { deckStorage } from '@/lib/storage/local-store';
+import { deckStorage } from '@/lib/storage';
 import type { DeckJSON } from '@/lib/schema/deck';
 import { StoryPlayer } from '@/components/studio/StoryPlayer';
 

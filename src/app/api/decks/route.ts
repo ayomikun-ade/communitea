@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { rateLimited } from '@/lib/rate-limit';
 import { z } from 'zod';
 import { DeckJSONSchema } from '@/lib/schema/deck';
-import { deckStorage } from '@/lib/storage/local-store';
+import { deckStorage } from '@/lib/storage';
 import { chatFingerprint } from '@/lib/pro/fingerprint';
 import { CLAIM_ERRORS, passStore } from '@/lib/pro/pass-store';
 

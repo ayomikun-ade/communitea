@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { deckStorage } from '@/lib/storage/local-store';
+import { deckStorage } from '@/lib/storage';
 
 export async function GET(
   _req: Request,

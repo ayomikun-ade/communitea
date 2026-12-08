@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { rateLimited } from '@/lib/rate-limit';
 import { z } from 'zod';
 import { getPaymentProvider, PAYMENTS_UNAVAILABLE, PaymentsNotConfiguredError } from '@/lib/payments';
-import { deckStorage } from '@/lib/storage/local-store';
+import { deckStorage } from '@/lib/storage';
 import { passStore } from '@/lib/pro/pass-store';
 
 const VerifySchema = z.object({

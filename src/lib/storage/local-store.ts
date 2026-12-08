@@ -1,23 +1,10 @@
-import { createHash, randomBytes } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { DeckJSON } from '@/lib/schema/deck';
+import { computeExpiresAt, hashToken, newDeckId, newDeleteToken, sanitizeId } from './shared';
 import type { DeckStorageAdapter, DeckTTL, SaveDeckResult, StoredDeckRecord } from './types';
 
-function hashToken(token: string): string {
-  return createHash('sha256').update(token).digest('hex');
-}
-
-function computeExpiresAt(ttl: DeckTTL): string | null {
-  if (ttl === 'never') return null;
-  const days = ttl === '7d' ? 7 : 30;
-  return new Date(Date.now() + days * 86_400_000).toISOString();
-}
-
-function sanitizeId(id: string): string | null {
-  return /^[a-zA-Z0-9_-]{4,32}$/.test(id) ? id : null;
-}
-
+/** Published decks as JSON files in .data/decks (development fallback). */
 export function createLocalDeckStorage(baseDir?: string): DeckStorageAdapter {
   const dir = baseDir ?? path.join(process.cwd(), '.data', 'decks');
 
@@ -26,8 +13,8 @@ export function createLocalDeckStorage(baseDir?: string): DeckStorageAdapter {
   return {
     async save(deck: DeckJSON, ttl: DeckTTL): Promise<SaveDeckResult> {
       await fs.mkdir(dir, { recursive: true });
-      const id = randomBytes(6).toString('base64url');
-      const deleteToken = randomBytes(18).toString('base64url');
+      const id = newDeckId();
+      const deleteToken = newDeleteToken();
       const expiresAt = computeExpiresAt(ttl);
 
       const record: StoredDeckRecord = {
@@ -86,4 +73,3 @@ export function createLocalDeckStorage(baseDir?: string): DeckStorageAdapter {
   };
 }
 
-export const deckStorage: DeckStorageAdapter = createLocalDeckStorage();

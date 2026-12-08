@@ -1,6 +1,6 @@
 import { ImageResponse } from 'next/og';
 import { getDemoDeck } from '@/lib/demo/demos';
-import { deckStorage } from '@/lib/storage/local-store';
+import { deckStorage } from '@/lib/storage';
 import { stripEmoji } from '@/lib/text/emoji';
 import { C, OG_SIZE, OgBrand, posterFontOptions, starPoints } from '@/lib/og/shared';
 

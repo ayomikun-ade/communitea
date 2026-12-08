@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getPaymentProvider, PAYMENTS_UNAVAILABLE, PaymentsNotConfiguredError } from '@/lib/payments';
-import { deckStorage } from '@/lib/storage/local-store';
+import { deckStorage } from '@/lib/storage';
 import { passStore } from '@/lib/pro/pass-store';
 
 export async function POST(req: Request) {
