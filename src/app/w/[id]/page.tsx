@@ -38,13 +38,11 @@ export async function generateMetadata({
       title,
       description,
       type: 'website',
-      images: [`/w/${id}/opengraph-image`],
     },
     twitter: {
       card: 'summary_large_image',
       title,
       description,
-      images: [`/w/${id}/opengraph-image`],
     },
   };
 }
