@@ -155,23 +155,17 @@ export default async function OpenGraphImage({
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <div
-            style={{
-              display: 'flex',
-              width: 44,
-              height: 44,
-              borderRadius: 999,
-              backgroundColor: C.green,
-              color: C.ink,
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: 16,
-              fontWeight: 900,
-            }}
-          >
-            CT
+          <svg width="48" height="48" viewBox="0 0 100 100">
+            <path d="M50 4 C50 4 84 40 84 62 A34 34 0 0 1 16 62 C16 40 50 4 50 4 Z" fill={C.cobalt} />
+            <path d="M24 80 L10 97 L40 89 Z" fill={C.cobalt} />
+            <ellipse cx="33" cy="44" rx="5" ry="9" fill={C.cream} fillOpacity="0.55" />
+            <circle cx="37" cy="64" r="5.5" fill={C.green} />
+            <circle cx="50" cy="64" r="5.5" fill={C.green} />
+            <circle cx="63" cy="64" r="5.5" fill={C.green} />
+          </svg>
+          <div style={{ display: 'flex', fontSize: 28 }}>
+            Communi<span style={{ color: C.green }}>Tea</span>
           </div>
-          <div style={{ display: 'flex', fontSize: 24, fontWeight: 800 }}>CommuniTea</div>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', maxWidth: 820, marginTop: -40 }}>

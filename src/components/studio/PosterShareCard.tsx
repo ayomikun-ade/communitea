@@ -5,6 +5,7 @@ import type { DeckJSON } from '@/lib/schema/deck';
 import type { ExportAspectRatio } from '@/lib/export/png-exporter';
 import { sanitizeDeckForDisplay } from '@/lib/text/emoji';
 import { C, Orbits, Starburst, TapeBand } from '@/components/poster/motifs';
+import { LogoMark } from '@/components/brand/LogoMark';
 
 const RATIO: Record<ExportAspectRatio, string> = {
   story: '9 / 16',
@@ -105,18 +106,7 @@ export const PosterShareCard = forwardRef<
         >
           {/* header */}
           <div className="flex items-center" style={{ gap: '2cqw' }}>
-            <span
-              className="font-poster flex items-center justify-center rounded-full"
-              style={{
-                background: C.green,
-                color: C.ink,
-                width: wide ? '4.5cqw' : '8cqw',
-                height: wide ? '4.5cqw' : '8cqw',
-                fontSize: wide ? '1.4cqw' : '2.5cqw',
-              }}
-            >
-              CT
-            </span>
+            <LogoMark size={wide ? '4.5cqw' : '8cqw'} />
             <span className="font-bold" style={{ fontSize: wide ? '1.8cqw' : '3.2cqw' }}>
               CommuniTea
             </span>

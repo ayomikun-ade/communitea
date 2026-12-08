@@ -1,15 +1,15 @@
 import Link from 'next/link';
 import { ShieldCheck } from 'lucide-react';
+import { LogoMark } from '@/components/brand/LogoMark';
 
 export function Logo({ size = 'md' }: { size?: 'sm' | 'md' }) {
-  const dot = size === 'sm' ? 'h-7 w-7 text-[9px]' : 'h-9 w-9 text-[11px]';
   const word = size === 'sm' ? 'text-base' : 'text-lg';
   return (
-    <span className="flex items-center gap-2.5">
-      <span className={`font-poster flex items-center justify-center rounded-full bg-acid text-ink ${dot}`}>
-        CT
+    <span className="flex items-center gap-2">
+      <LogoMark size={size === 'sm' ? 26 : 32} />
+      <span className={`font-poster tracking-tight text-cream ${word}`}>
+        Communi<span className="text-acid">Tea</span>
       </span>
-      <span className={`font-poster tracking-tight text-cream ${word}`}>CommuniTea</span>
     </span>
   );
 }
