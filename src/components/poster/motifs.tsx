@@ -26,7 +26,7 @@ export function StoryBar({ index, tone }: { index: number; tone: 'light' | 'dark
         >
           CT
         </span>
-        <span className="text-[11px] font-bold">communitea</span>
+        <span className="text-[11px] font-bold">CommuniTea</span>
         <span className="text-[11px] opacity-60">{String(index + 1).padStart(2, '0')}/10</span>
       </div>
       <span className="text-sm font-black tracking-widest opacity-80">•••</span>

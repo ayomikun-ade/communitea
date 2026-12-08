@@ -9,7 +9,7 @@ export function Logo({ size = 'md' }: { size?: 'sm' | 'md' }) {
       <span className={`font-poster flex items-center justify-center rounded-full bg-acid text-ink ${dot}`}>
         CT
       </span>
-      <span className={`font-poster tracking-tight text-cream ${word}`}>communitea</span>
+      <span className={`font-poster tracking-tight text-cream ${word}`}>CommuniTea</span>
     </span>
   );
 }

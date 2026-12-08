@@ -118,7 +118,7 @@ export const PosterShareCard = forwardRef<
               CT
             </span>
             <span className="font-bold" style={{ fontSize: wide ? '1.8cqw' : '3.2cqw' }}>
-              communitea
+              CommuniTea
             </span>
           </div>
 

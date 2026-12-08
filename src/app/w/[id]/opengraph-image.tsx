@@ -171,7 +171,7 @@ export default async function OpenGraphImage({
           >
             CT
           </div>
-          <div style={{ display: 'flex', fontSize: 24, fontWeight: 800 }}>communitea</div>
+          <div style={{ display: 'flex', fontSize: 24, fontWeight: 800 }}>CommuniTea</div>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', maxWidth: 820, marginTop: -40 }}>
