@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server';
+import { db, hasDatabase } from '@/lib/db';
 
 /**
- * Small in-memory sliding-window rate limiter, keyed by client IP and route.
- * Good enough for a single server (e.g. one Render instance). With several instances
- * each keeps its own counts, so limits loosen proportionally; move to Redis/Upstash then.
+ * Rate limiting per client IP and route.
+ * - With DATABASE_URL: fixed-window counters in Postgres, shared by every server instance
+ *   (Vercel runs many, so in-memory counts alone would barely limit anything).
+ * - Without it (local dev, tests): an in-memory sliding window.
  */
 
 interface Limit {
@@ -51,9 +53,46 @@ export function clientIp(req: Request): string {
   return req.headers.get('x-real-ip') ?? req.headers.get('cf-connecting-ip') ?? 'unknown';
 }
 
+/**
+ * Postgres fixed window: one row per key and window, incremented atomically.
+ * Returns seconds to wait if over the limit, otherwise 0.
+ */
+async function checkRateLimitDb(key: string, limit: Limit, now = Date.now()): Promise<number> {
+  const windowStart = Math.floor(now / limit.windowMs) * limit.windowMs;
+  const expiresAt = new Date(windowStart + limit.windowMs);
+  const sql = await db();
+  const rows = (await sql`
+    insert into rate_limits (key, hits, expires_at)
+    values (${`${key}:${windowStart}`}, 1, ${expiresAt.toISOString()})
+    on conflict (key) do update set hits = rate_limits.hits + 1
+    returning hits
+  `) as { hits: number }[];
+  // Now and then, clear out windows that have ended.
+  if (Math.random() < 0.02) {
+    await sql`delete from rate_limits where expires_at < now()`;
+  }
+  if ((rows[0]?.hits ?? 0) <= limit.max) return 0;
+  return Math.max(1, Math.ceil((expiresAt.getTime() - now) / 1000));
+}
+
 /** Returns a 429 response if this client is over the limit for `bucket`, else null. */
-export function rateLimited(req: Request, bucket: keyof typeof LIMITS): NextResponse | null {
-  const wait = checkRateLimit(`${bucket}:${clientIp(req)}`, LIMITS[bucket]);
+export async function rateLimited(
+  req: Request,
+  bucket: keyof typeof LIMITS
+): Promise<NextResponse | null> {
+  const key = `${bucket}:${clientIp(req)}`;
+  let wait: number;
+  if (hasDatabase()) {
+    try {
+      wait = await checkRateLimitDb(key, LIMITS[bucket]);
+    } catch (err) {
+      // Never block real users because the limiter's database call failed.
+      console.error('[rate-limit] database check failed:', err instanceof Error ? err.message : err);
+      wait = checkRateLimit(key, LIMITS[bucket]);
+    }
+  } else {
+    wait = checkRateLimit(key, LIMITS[bucket]);
+  }
   if (!wait) return null;
   return NextResponse.json(
     { error: 'Too many requests. Please wait a few minutes and try again.' },

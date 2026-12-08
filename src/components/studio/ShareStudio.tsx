@@ -78,6 +78,7 @@ export function ShareStudio({
   const [copiedLink, setCopiedLink] = useState(false);
 
   const [aiStatus, setAiStatus] = useState<AiStatus>('idle');
+  const [roastsLeft, setRoastsLeft] = useState<number | null>(null);
   const [aiError, setAiError] = useState<string | null>(null);
 
   const [checkoutEmail, setCheckoutEmail] = useState('');
@@ -214,7 +215,10 @@ export function ShareStudio({
         narrative?: DeckJSON['narrative'];
         provider?: string;
         error?: string;
+        roastsLeft?: number;
       };
+      if (typeof data.roastsLeft === 'number') setRoastsLeft(data.roastsLeft);
+      if (res.status === 429 && /roasts/.test(data.error ?? '')) setRoastsLeft(0);
       if (!res.ok || !data.narrative) {
         setAiStatus('error');
         setAiError(data.error ?? 'The AI roast failed. Please try again.');
@@ -494,6 +498,7 @@ export function ShareStudio({
                 <ProUnlocked
                   aiStatus={aiStatus}
                   aiError={aiError}
+                  roastsLeft={roastsLeft}
                   onRoast={() => void handleAiRoast()}
                   onWatch={onReplay}
                 />
@@ -633,11 +638,13 @@ const PRO_FEATURES = [
 function ProUnlocked({
   aiStatus,
   aiError,
+  roastsLeft,
   onRoast,
   onWatch,
 }: {
   aiStatus: AiStatus;
   aiError: string | null;
+  roastsLeft: number | null;
   onRoast: () => void;
   onWatch: () => void;
 }) {
@@ -667,13 +674,15 @@ function ProUnlocked({
       )}
       {aiStatus === 'fallback' && (
         <p className="mt-2 text-[11px] text-cream/70">
-          The AI isn&apos;t available right now, so your deck wasn&apos;t changed. Please try again
-          later.
+          The AI didn&apos;t answer in time, so your deck wasn&apos;t changed and this try
+          wasn&apos;t counted. Please try again in a minute.
         </p>
       )}
       {aiStatus === 'error' && aiError && <p className="mt-2 text-[11px] text-rose-200">{aiError}</p>}
       <p className="mt-2 text-[11px] text-cream/45">
         Sends a sample of messages to Google Gemini or OpenAI, as agreed at checkout.
+        {roastsLeft !== null &&
+          ` ${roastsLeft} AI ${roastsLeft === 1 ? 'roast' : 'roasts'} left on this pass.`}
       </p>
     </div>
   );

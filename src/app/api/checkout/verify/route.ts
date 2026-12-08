@@ -11,7 +11,7 @@ const VerifySchema = z.object({
 });
 
 export async function POST(req: Request) {
-  const limited = rateLimited(req, 'verify');
+  const limited = await rateLimited(req, 'verify');
   if (limited) return limited;
 
   try {

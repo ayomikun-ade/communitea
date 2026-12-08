@@ -17,7 +17,12 @@ export interface ProPassRecord {
   createdAt: string;
   paidAt?: string;
   fingerprint?: string;
+  /** AI roasts used so far (see MAX_ROASTS). */
+  roasts?: number;
 }
+
+/** AI roasts included with one Pro Pass. Re-rolls are allowed, but not without limit. */
+export const MAX_ROASTS = 5;
 
 export type ClaimResult = 'ok' | 'not_found' | 'not_paid' | 'other_chat';
 
@@ -33,6 +38,10 @@ export interface PassStore {
   markPaid(reference: string): Promise<void>;
   /** Checks the pass is paid and belongs to this chat, binding it on first use. */
   claim(reference: string, fingerprint: string): Promise<ClaimResult>;
+  /** Uses one AI roast. Returns the roasts left after this one, or null if none were left. */
+  useRoast(reference: string): Promise<number | null>;
+  /** Gives a roast back (the AI failed, so the buyer shouldn't lose it). */
+  refundRoast(reference: string): Promise<void>;
 }
 
 /** File-backed store in .data/passes (development fallback, and used by tests). */
@@ -86,6 +95,21 @@ export function createPassStore(baseDir?: string): PassStore {
       if (!record.fingerprint) await put({ ...record, fingerprint });
       return 'ok';
     },
+
+    async useRoast(reference: string): Promise<number | null> {
+      const record = await get(reference);
+      if (!record) return null;
+      const used = record.roasts ?? 0;
+      if (used >= MAX_ROASTS) return null;
+      await put({ ...record, roasts: used + 1 });
+      return MAX_ROASTS - used - 1;
+    },
+
+    async refundRoast(reference: string): Promise<void> {
+      const record = await get(reference);
+      if (!record || !record.roasts) return;
+      await put({ ...record, roasts: record.roasts - 1 });
+    },
   };
 }
 
@@ -96,6 +120,7 @@ interface PassRow {
   created_at: string | Date;
   paid_at: string | Date | null;
   fingerprint: string | null;
+  roasts: number | null;
 }
 
 /** Postgres (Neon) store. Binding to a chat is a single atomic update, so two requests
@@ -105,7 +130,7 @@ export function createPostgresPassStore(): PassStore {
     if (!isValidReference(reference)) return null;
     const sql = await db();
     const rows = (await sql`
-      select reference, email, consent_at, created_at, paid_at, fingerprint
+      select reference, email, consent_at, created_at, paid_at, fingerprint, roasts
       from pro_passes where reference = ${reference}
     `) as PassRow[];
     const row = rows[0];
@@ -117,6 +142,7 @@ export function createPostgresPassStore(): PassStore {
       createdAt: iso(row.created_at)!,
       paidAt: iso(row.paid_at) ?? undefined,
       fingerprint: row.fingerprint ?? undefined,
+      roasts: row.roasts ?? 0,
     };
   }
 
@@ -159,6 +185,24 @@ export function createPostgresPassStore(): PassStore {
         return bound?.fingerprint === fingerprint ? 'ok' : 'other_chat';
       }
       return record.fingerprint === fingerprint ? 'ok' : 'other_chat';
+    },
+
+    async useRoast(reference) {
+      if (!isValidReference(reference)) return null;
+      const sql = await db();
+      // One atomic statement, so parallel requests can't both take the last roast.
+      const rows = (await sql`
+        update pro_passes set roasts = roasts + 1
+        where reference = ${reference} and roasts < ${MAX_ROASTS}
+        returning roasts
+      `) as { roasts: number }[];
+      return rows[0] ? MAX_ROASTS - rows[0].roasts : null;
+    },
+
+    async refundRoast(reference) {
+      if (!isValidReference(reference)) return;
+      const sql = await db();
+      await sql`update pro_passes set roasts = roasts - 1 where reference = ${reference} and roasts > 0`;
     },
   };
 }

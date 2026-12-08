@@ -13,7 +13,7 @@ const InitSchema = z.object({
 });
 
 export async function POST(req: Request) {
-  const limited = rateLimited(req, 'checkout');
+  const limited = await rateLimited(req, 'checkout');
   if (limited) return limited;
 
   try {

@@ -115,6 +115,9 @@ function buildPrompt(input: NarrativeInput): string {
   ].join('\n');
 }
 
+/** Give up on a provider after this long, so a hung AI call fails fast with a clear message. */
+const AI_TIMEOUT_MS = 45_000;
+
 async function callGemini(prompt: string, apiKey: string): Promise<unknown> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL())}:generateContent?key=${encodeURIComponent(apiKey)}`;
   const res = await fetch(url, {
@@ -127,6 +130,7 @@ async function callGemini(prompt: string, apiKey: string): Promise<unknown> {
         temperature: 0.7,
       },
     }),
+    signal: AbortSignal.timeout(AI_TIMEOUT_MS),
   });
   if (!res.ok) {
     const detail = await res.text().catch(() => '');
@@ -156,6 +160,7 @@ async function callOpenAI(prompt: string, apiKey: string): Promise<unknown> {
         { role: 'user', content: prompt },
       ],
     }),
+    signal: AbortSignal.timeout(AI_TIMEOUT_MS),
   });
   if (!res.ok) {
     const detail = await res.text().catch(() => '');

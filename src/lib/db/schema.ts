@@ -21,4 +21,14 @@ export const SCHEMA: string[] = [
     paid_at     timestamptz,
     fingerprint text
   )`,
+  // AI roasts used on each pass (capped, so one pass can't run up an unbounded AI bill).
+  `alter table pro_passes add column if not exists roasts integer not null default 0`,
+  // Shared rate-limit counters: one row per (route, client, fixed time window). Kept in the
+  // database so the limits hold across every server instance (Vercel runs many).
+  `create table if not exists rate_limits (
+    key        text primary key,
+    hits       integer not null default 0,
+    expires_at timestamptz not null
+  )`,
+  `create index if not exists rate_limits_expires_at_idx on rate_limits (expires_at)`,
 ];

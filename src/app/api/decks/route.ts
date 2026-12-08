@@ -14,7 +14,7 @@ const PublishDeckSchema = z.object({
 });
 
 export async function POST(req: Request) {
-  const limited = rateLimited(req, 'publish');
+  const limited = await rateLimited(req, 'publish');
   if (limited) return limited;
 
   try {

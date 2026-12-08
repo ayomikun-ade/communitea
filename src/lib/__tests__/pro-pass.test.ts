@@ -4,7 +4,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { getDemoDeck } from '@/lib/demo/demos';
 import { chatFingerprint } from '@/lib/pro/fingerprint';
-import { createPassStore } from '@/lib/pro/pass-store';
+import { createPassStore, MAX_ROASTS } from '@/lib/pro/pass-store';
 
 describe('chatFingerprint', () => {
   it('is stable for a chat and ignores cosmetic edits', () => {
@@ -57,5 +57,17 @@ describe('passStore', () => {
     expect(await store.claim('../../etc/passwd', 'chat-a')).toBe('not_found');
     await store.markPaid('../evil');
     expect(await store.get('../evil')).toBeNull();
+  });
+
+  it('caps AI roasts per pass and gives back failed ones', async () => {
+    const store = await freshStore();
+    await store.markPaid('CTEA-NGN-ROAST1');
+    for (let i = MAX_ROASTS - 1; i >= 0; i--) {
+      expect(await store.useRoast('CTEA-NGN-ROAST1')).toBe(i);
+    }
+    expect(await store.useRoast('CTEA-NGN-ROAST1')).toBeNull();
+    await store.refundRoast('CTEA-NGN-ROAST1');
+    expect(await store.useRoast('CTEA-NGN-ROAST1')).toBe(0);
+    expect(await store.useRoast('NOPE-1234')).toBeNull();
   });
 });
