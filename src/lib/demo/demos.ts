@@ -57,6 +57,7 @@ export const DEMO_DECKS: Record<string, DeckJSON> = {
         hour: '21:00',
         count: 94,
       },
+      longestSilence: { hours: 211.5, from: '2026-08-02', to: '2026-08-11', brokenBy: 'Bayo' },
       topDays: [
         { date: '2026-10-14', count: 318 },
         { date: '2026-06-20', count: 284 },
@@ -259,6 +260,7 @@ export const DEMO_DECKS: Record<string, DeckJSON> = {
         hour: '20:00',
         count: 78,
       },
+      longestSilence: { hours: 139, from: '2026-04-11', to: '2026-04-17', brokenBy: 'Chidi' },
     },
     leaderboard: [
       { name: 'Chidi', messages: 1210, pct: 31.1, stickers: 150, media: 310, stickerRate: 12.4, avgLength: 74, activeDays: 215 },

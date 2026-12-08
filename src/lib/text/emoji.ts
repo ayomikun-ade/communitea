@@ -26,6 +26,10 @@ export function sanitizeDeckForDisplay(deck: DeckJSON): DeckJSON {
     telemetry: {
       ...deck.telemetry,
       loudestDay: { ...deck.telemetry.loudestDay, sample: s(deck.telemetry.loudestDay.sample) },
+      longestSilence: deck.telemetry.longestSilence && {
+        ...deck.telemetry.longestSilence,
+        brokenBy: name(deck.telemetry.longestSilence.brokenBy),
+      },
     },
     leaderboard: deck.leaderboard.map((m) => ({ ...m, name: name(m.name) })),
     duos: deck.duos.map((d) => ({ ...d, a: name(d.a), b: name(d.b) })),

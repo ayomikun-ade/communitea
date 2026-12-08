@@ -215,6 +215,20 @@ export function computeAnalytics(parseResult: ParseResult): AnalyticsOutput {
     count: topHourEntry?.[1].length ?? 0,
   };
 
+  // Longest silence: the biggest gap between two consecutive messages
+  let longestSilence: DeckTelemetry['longestSilence'];
+  for (let i = 1; i < sorted.length; i++) {
+    const gap = sorted[i].timestamp.getTime() - sorted[i - 1].timestamp.getTime();
+    if (!longestSilence || gap > longestSilence.hours * 3_600_000) {
+      longestSilence = {
+        hours: Math.round((gap / 3_600_000) * 10) / 10,
+        from: sorted[i - 1].isoDate,
+        to: sorted[i].isoDate,
+        brokenBy: sorted[i].sender,
+      };
+    }
+  }
+
   // Leaderboard
   const totalMessages = sorted.length;
   const leaderboard: LeaderboardEntry[] = Array.from(memberMap.entries())
@@ -316,6 +330,7 @@ export function computeAnalytics(parseResult: ParseResult): AnalyticsOutput {
     loudestDay,
     loudestHour,
     topDays: sortedDays.slice(0, 5).map(([date, list]) => ({ date, count: list.length })),
+    longestSilence,
   };
 
   return {

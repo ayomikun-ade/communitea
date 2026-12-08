@@ -26,6 +26,13 @@ describe('computeAnalytics', () => {
       hour: '22:00',
       count: 4,
     });
+    // 22:15 -> 09:00 next day is the biggest gap, broken by Simi.
+    expect(analytics.telemetry.longestSilence).toEqual({
+      hours: 10.8,
+      from: '2026-06-20',
+      to: '2026-06-21',
+      brokenBy: 'Simi',
+    });
 
     expect(analytics.leaderboard[0].name).toBe('Simi');
     expect(analytics.leaderboard[0].messages).toBe(3);

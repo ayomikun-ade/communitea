@@ -70,6 +70,16 @@ export const DeckTelemetrySchema = z.object({
   topDays: z
     .array(z.object({ date: z.string(), count: z.number().int().nonnegative() }))
     .optional(),
+  /** The longest gap between two messages (optional: older decks don't have it). */
+  longestSilence: z
+    .object({
+      hours: z.number().nonnegative(),
+      /** Date of the last message before the silence, and of the one that broke it. */
+      from: z.string(),
+      to: z.string(),
+      brokenBy: z.string(),
+    })
+    .optional(),
 });
 
 export const LeaderboardEntrySchema = z.object({
