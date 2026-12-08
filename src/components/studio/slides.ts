@@ -7,30 +7,47 @@ export const ALL_SLIDES = [
   'months',
   'clock',
   'loudest',
+  'days',
   'leaderboard',
+  'mvp',
   'cast',
   'duos',
   'emoji',
   'lore',
   'highlights',
   'awards',
+  'awardsMore',
 ] as const;
 
 export type SlideId = (typeof ALL_SLIDES)[number];
 
 /**
- * The slides this deck actually plays. Slides are dropped when they'd be empty:
+ * The slides this deck actually plays. Slides are dropped when they'd be empty, and the
+ * Pro story-layer slides only appear after an AI roast:
  * - cast: needs member dossiers
- * - highlights: only after the AI roast (Pro), whose chaos highlights are worth a slide;
- *   the built-in ones just restate the loudest-day and lore slides.
+ * - days / mvp: need the AI's loudest-day stories / MVP headline
+ * - highlights ("The Chaos Files"): AI chaos highlights (the built-in ones only restate
+ *   the loudest-day and lore slides)
+ * - awardsMore: awards 5-8 from the AI roast
  */
 export function storySlides(deck: DeckJSON): SlideId[] {
+  const ai = deck.meta.narrativeSource === 'ai';
+  const story = deck.narrative.story;
   return ALL_SLIDES.filter((id) => {
-    if (id === 'cast') return deck.narrative.dossiers.length > 0;
-    if (id === 'highlights') {
-      return deck.meta.narrativeSource === 'ai' && deck.narrative.chaosHighlights.length > 0;
+    switch (id) {
+      case 'cast':
+        return deck.narrative.dossiers.length > 0;
+      case 'days':
+        return ai && (story?.loudestDays?.length ?? 0) >= 2;
+      case 'mvp':
+        return ai && !!story?.mvp && deck.leaderboard.length > 0;
+      case 'highlights':
+        return ai && deck.narrative.chaosHighlights.length > 0;
+      case 'awardsMore':
+        return ai && deck.narrative.awards.length > 4;
+      default:
+        return true;
     }
-    return true;
   });
 }
 
@@ -41,13 +58,16 @@ export const SLIDE_DURATIONS: Record<SlideId, number> = {
   months: 7000,
   clock: 7000,
   loudest: 8000,
+  days: 11000,
   leaderboard: 8000,
+  mvp: 9000,
   cast: 10000,
   duos: 7000,
   emoji: 7000,
   lore: 9000,
-  highlights: 10000,
+  highlights: 16000,
   awards: 10000,
+  awardsMore: 10000,
 };
 
 /** The design size every slide is laid out at; the player scales it to fit the screen. */

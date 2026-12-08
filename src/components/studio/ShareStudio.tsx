@@ -652,7 +652,9 @@ export function ShareStudio({
 }
 
 const PRO_FEATURES = [
-  'AI roast: sharper awards and member profiles, plus a bonus "Greatest hits" slide',
+  'The story behind every stat: AI captions written from your actual messages',
+  '4 bonus slides: loudest days, MVP spotlight, The Chaos Files and the full awards night',
+  'Duo nicknames, signature quotes and a sharper roast all round',
   'Shareable link with its own preview card',
   'Story pack: every slide as a PNG for WhatsApp Status',
 ];
@@ -671,11 +673,11 @@ function ProUnlocked({
   return (
     <div>
       <p className="text-sm text-cream/70">
-        Publishing and the story pack are unlocked. Want the AI to write the roast?
+        Publishing and the story pack are unlocked. Now let the AI tell the story behind your stats.
       </p>
       {aiStatus === 'done' ? (
         <div className="mt-3 rounded-2xl border border-acid/30 bg-acid/10 p-3">
-          <p className="text-sm font-bold text-acid">Your AI roast is in.</p>
+          <p className="text-sm font-bold text-acid">Your story is in: captions and 4 new slides.</p>
           <button type="button" onClick={onWatch} className={`${BTN_PRIMARY} mt-2 w-full`}>
             <Play className="h-4 w-4" />
             Watch the new story
@@ -689,7 +691,7 @@ function ProUnlocked({
           className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-cobalt px-4 py-2.5 text-xs font-black text-cream transition hover:brightness-110 disabled:opacity-50"
         >
           <Sparkles className="h-3.5 w-3.5" />
-          {aiStatus === 'loading' ? 'Writing your roast…' : 'Generate AI roast'}
+          {aiStatus === 'loading' ? 'Reading your chat…' : 'Write my story'}
         </button>
       )}
       {aiStatus === 'fallback' && (

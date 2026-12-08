@@ -126,16 +126,16 @@ export type CaptionSlide = (typeof CAPTION_SLIDES)[number];
 const lenient = <T extends z.ZodTypeAny>(schema: T) => schema.optional().catch(undefined);
 
 export const DeckStorySchema = z.object({
-  captions: lenient(z.object(
-    Object.fromEntries(CAPTION_SLIDES.map((k) => [k, lenient(z.string())])) as Record<
-      CaptionSlide,
-      z.ZodCatch<z.ZodOptional<z.ZodString>>
-    >
-  )),
+  captions: lenient(
+    z.object(
+      Object.fromEntries(CAPTION_SLIDES.map((k) => [k, lenient(z.string())])) as Record<
+        CaptionSlide,
+        z.ZodCatch<z.ZodOptional<z.ZodString>>
+      >
+    )
+  ),
   loudestDays: lenient(
-    z
-      .array(z.object({ date: z.string(), title: z.string(), summary: z.string() }))
-      .max(5)
+    z.array(z.object({ date: z.string(), title: z.string(), summary: z.string() })).max(5)
   ),
   mvp: lenient(z.object({ name: z.string(), headline: z.string() })),
   duoNicknames: lenient(z.array(z.object({ a: z.string(), b: z.string(), nickname: z.string() }))),

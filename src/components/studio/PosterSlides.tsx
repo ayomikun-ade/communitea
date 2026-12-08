@@ -1,14 +1,14 @@
 'use client';
 
-import { useMemo, type CSSProperties, type ReactNode } from 'react';
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { Send } from 'lucide-react';
-import type { DeckJSON } from '@/lib/schema/deck';
+import type { CaptionSlide, DeckJSON } from '@/lib/schema/deck';
 import { AwardIcon } from '@/components/poster/AwardIcon';
 import { EmojiArt } from '@/components/poster/EmojiArt';
 import { sanitizeDeckForDisplay } from '@/lib/text/emoji';
 import { C, Orbits, Squiggle, Starburst, TapeBand } from '@/components/poster/motifs';
 import { OnCobaltContext, StoryBar } from '@/components/poster/SlidePosition';
-import type { SlideId } from './slides';
+import { storySlides, type SlideId } from './slides';
 
 /**
  * "Poster" / "Poster Dark" themes — bold Instagram-story poster layouts:
@@ -55,10 +55,7 @@ function CoverSlide({ deck }: { deck: DeckJSON } & V) {
         >
           {meta.groupName}
         </h1>
-        <p
-          className="font-poster mt-1 text-[40px] leading-none"
-          style={{ color: C.green }}
-        >
+        <p className="font-poster mt-1 text-[40px] leading-none" style={{ color: C.green }}>
           Spilled.
         </p>
       </div>
@@ -156,12 +153,22 @@ function VolumeSlide({ deck, dark }: { deck: DeckJSON } & V) {
         top="74%"
       />
 
-      <p
-        className="relative z-10 mt-auto self-end text-[11px] font-bold"
-        style={{ color: C.cream }}
-      >
-        {telemetry.activeMembers} members • {telemetry.departedMembers} escaped
-      </p>
+      {captionFor(deck, 'volume') ? (
+        <Caption
+          text={captionFor(deck, 'volume')!}
+          fg={C.cream}
+          bg={dark ? `${C.cream}17` : `${C.ink}59`}
+          accent={C.green}
+          className="mt-auto"
+        />
+      ) : (
+        <p
+          className="relative z-10 mt-auto self-end text-[11px] font-bold"
+          style={{ color: C.cream }}
+        >
+          {telemetry.activeMembers} members • {telemetry.departedMembers} escaped
+        </p>
+      )}
     </>
   );
 }
@@ -202,10 +209,7 @@ function LeaderboardSlide({ deck, dark }: { deck: DeckJSON } & V) {
       <StoryBar tone={dark ? 'light' : 'dark'} />
 
       <div className="relative z-10 mt-6">
-        <h2
-          className="font-poster text-[46px] leading-[0.92]"
-          style={{ color: P.text }}
-        >
+        <h2 className="font-poster text-[46px] leading-[0.92]" style={{ color: P.text }}>
           Who never
           <br />
           <span style={{ color: P.accent }}>shuts up?</span>
@@ -256,17 +260,26 @@ function LeaderboardSlide({ deck, dark }: { deck: DeckJSON } & V) {
         })}
       </ol>
 
-      <div className="relative z-10 flex items-center justify-between gap-3">
-        <span
-          className="rounded-full border px-4 py-1.5 text-[11px] font-bold"
-          style={{ borderColor: P.text, color: P.text }}
-        >
-          {telemetry.totalMessages.toLocaleString()} msgs total
-        </span>
-        <span className="text-[11px] font-bold" style={{ color: P.muted }}>
-          % of all messages
-        </span>
-      </div>
+      {captionFor(deck, 'leaderboard') ? (
+        <Caption
+          text={captionFor(deck, 'leaderboard')!}
+          fg={P.text}
+          bg={dark ? `${C.cream}17` : `${C.ink}12`}
+          accent={P.accent}
+        />
+      ) : (
+        <div className="relative z-10 flex items-center justify-between gap-3">
+          <span
+            className="rounded-full border px-4 py-1.5 text-[11px] font-bold"
+            style={{ borderColor: P.text, color: P.text }}
+          >
+            {telemetry.totalMessages.toLocaleString()} msgs total
+          </span>
+          <span className="text-[11px] font-bold" style={{ color: P.muted }}>
+            % of all messages
+          </span>
+        </div>
+      )}
     </>
   );
 }
@@ -295,13 +308,16 @@ const LAYOUT: Record<'light' | 'dark', Record<SlideId, SurfaceKey>> = {
     months: 'grid',
     clock: 'navy',
     loudest: 'green',
+    days: 'navy',
     leaderboard: 'grid',
+    mvp: 'cobalt',
     cast: 'navy',
     duos: 'cobalt',
     emoji: 'cream',
     lore: 'navy',
     highlights: 'cobalt',
     awards: 'green',
+    awardsMore: 'navy',
   },
   dark: {
     cover: 'ink',
@@ -309,13 +325,16 @@ const LAYOUT: Record<'light' | 'dark', Record<SlideId, SurfaceKey>> = {
     months: 'gridDark',
     clock: 'navy',
     loudest: 'ink',
+    days: 'navy',
     leaderboard: 'gridDark',
+    mvp: 'cobalt',
     cast: 'navy',
     duos: 'ink',
     emoji: 'navy',
     lore: 'gridDark',
     highlights: 'navy',
     awards: 'ink',
+    awardsMore: 'navy',
   },
 };
 
@@ -482,16 +501,20 @@ function MonthsSlide({ deck, p }: SP) {
         })}
       </div>
 
-      <div className="relative z-10 mt-5 flex items-center justify-between gap-3">
-        {peak && (
-          <Pill p={p}>
-            Peak: {peak.month} • {peak.count.toLocaleString()} msgs
-          </Pill>
-        )}
-        <span className="text-[10px] font-bold" style={{ color: p.muted }}>
-          colour = 85%+ of peak
-        </span>
-      </div>
+      {captionFor(deck, 'months') ? (
+        <PCaption p={p} text={captionFor(deck, 'months')!} className="mt-5" />
+      ) : (
+        <div className="relative z-10 mt-5 flex items-center justify-between gap-3">
+          {peak && (
+            <Pill p={p}>
+              Peak: {peak.month} • {peak.count.toLocaleString()} msgs
+            </Pill>
+          )}
+          <span className="text-[10px] font-bold" style={{ color: p.muted }}>
+            colour = 85%+ of peak
+          </span>
+        </div>
+      )}
     </>
   );
 }
@@ -501,6 +524,7 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 
 function ClockSlide({ deck, p }: SP) {
   const { hourly, totalMessages } = deck.telemetry;
+  const caption = captionFor(deck, 'clock');
   const maxHour = Math.max(1, ...hourly);
   const peak = hourly.indexOf(Math.max(...hourly));
   const night = hourly.slice(0, 5).reduce((a, b) => a + b, 0);
@@ -514,7 +538,9 @@ function ClockSlide({ deck, p }: SP) {
       <StoryBar tone={p.light ? 'dark' : 'light'} />
       <Title p={p} top="When the" bottom="tea spills" />
 
-      <div className="relative z-10 mx-auto my-auto w-full max-w-[290px]">
+      <div
+        className={`relative z-10 mx-auto my-auto w-full ${caption ? 'max-w-[235px]' : 'max-w-[290px]'}`}
+      >
         <svg viewBox="0 0 300 300" className="w-full" aria-hidden>
           {hourly.map((v, h) => {
             const a = (h / 24) * Math.PI * 2 - Math.PI / 2;
@@ -590,6 +616,7 @@ function ClockSlide({ deck, p }: SP) {
           <span style={{ color: C.peri }}>midnight &amp; 5am</span>
         </p>
       </div>
+      {caption && <PCaption p={p} text={caption} className="mt-3" />}
     </>
   );
 }
@@ -614,10 +641,7 @@ function LoudestSlide({ deck, p }: SP) {
           <br />
           lost it
         </p>
-        <h2
-          className="font-poster mt-3 text-[72px] leading-[0.88]"
-          style={{ color: p.fg }}
-        >
+        <h2 className="font-poster mt-3 text-[72px] leading-[0.88]" style={{ color: p.fg }}>
           {d.big}
         </h2>
         {d.small && (
@@ -633,15 +657,19 @@ function LoudestSlide({ deck, p }: SP) {
         </p>
       </div>
 
-      {loudestDay.sample && (
-        <div className="relative z-10 mt-5 max-w-[92%]">
-          <p
-            className="line-clamp-4 rounded-2xl rounded-bl-none p-4 text-sm font-semibold leading-snug"
-            style={{ background: p.tagBg, color: p.tagFg }}
-          >
-            &ldquo;{loudestDay.sample}&rdquo;
-          </p>
-        </div>
+      {captionFor(deck, 'loudest') ? (
+        <PCaption p={p} text={captionFor(deck, 'loudest')!} className="mt-5 max-w-[92%]" />
+      ) : (
+        loudestDay.sample && (
+          <div className="relative z-10 mt-5 max-w-[92%]">
+            <p
+              className="line-clamp-4 rounded-2xl rounded-bl-none p-4 text-sm font-semibold leading-snug"
+              style={{ background: p.tagBg, color: p.tagFg }}
+            >
+              &ldquo;{loudestDay.sample}&rdquo;
+            </p>
+          </div>
+        )
       )}
 
       <div className="mt-auto h-16" />
@@ -657,7 +685,12 @@ function LoudestSlide({ deck, p }: SP) {
 }
 
 function DuosSlide({ deck, p }: SP) {
-  const [hero, ...rest] = deck.duos.slice(0, 5);
+  const caption = captionFor(deck, 'duos');
+  const [hero, ...more] = deck.duos.slice(0, 5);
+  const rest = caption ? more.slice(0, 3) : more;
+  const nicknames = deck.narrative.story?.duoNicknames ?? [];
+  const nickname = (a: string, b: string) =>
+    nicknames.find((n) => (n.a === a && n.b === b) || (n.a === b && n.b === a))?.nickname;
 
   return (
     <>
@@ -679,7 +712,12 @@ function DuosSlide({ deck, p }: SP) {
                 {hero.b}
               </Tag>
             </div>
-            <p className="font-poster mt-4 text-2xl" style={{ color: p.fg }}>
+            {nickname(hero.a, hero.b) && (
+              <p className="font-poster mt-3 text-lg leading-tight" style={{ color: p.accent }}>
+                &ldquo;{nickname(hero.a, hero.b)}&rdquo;
+              </p>
+            )}
+            <p className="font-poster mt-3 text-2xl" style={{ color: p.fg }}>
               {hero.interactions.toLocaleString()}{' '}
               <span className="text-base" style={{ color: p.muted }}>
                 back-to-back replies
@@ -694,11 +732,21 @@ function DuosSlide({ deck, p }: SP) {
                 className="flex items-center justify-between gap-3 border-t py-2.5"
                 style={{ borderColor: p.track }}
               >
-                <span className="font-poster truncate text-base" style={{ color: p.fg }}>
-                  <span className="mr-2 font-mono-code text-[10px]" style={{ color: p.muted }}>
-                    0{i + 2}
+                <span className="min-w-0">
+                  <span className="font-poster block truncate text-base" style={{ color: p.fg }}>
+                    <span className="mr-2 font-mono-code text-[10px]" style={{ color: p.muted }}>
+                      0{i + 2}
+                    </span>
+                    {d.a} <span style={{ color: p.accent }}>×</span> {d.b}
                   </span>
-                  {d.a} <span style={{ color: p.accent }}>×</span> {d.b}
+                  {nickname(d.a, d.b) && (
+                    <span
+                      className="block truncate text-[10px] font-bold"
+                      style={{ color: p.muted }}
+                    >
+                      {nickname(d.a, d.b)}
+                    </span>
+                  )}
                 </span>
                 <span className="font-mono-code text-xs font-bold" style={{ color: p.muted }}>
                   {d.interactions}
@@ -706,9 +754,13 @@ function DuosSlide({ deck, p }: SP) {
               </li>
             ))}
           </ol>
-          <p className="relative z-10 mt-2 text-[10px] font-bold" style={{ color: p.muted }}>
-            Replies within 5 minutes of each other.
-          </p>
+          {caption ? (
+            <PCaption p={p} text={caption} className="mt-2" />
+          ) : (
+            <p className="relative z-10 mt-2 text-[10px] font-bold" style={{ color: p.muted }}>
+              Replies within 5 minutes of each other.
+            </p>
+          )}
         </>
       ) : (
         <p className="relative z-10 my-auto text-lg font-bold" style={{ color: p.fg }}>
@@ -754,6 +806,10 @@ function LexiconSlide({ deck, p }: SP) {
             </div>
           </div>
         </div>
+      )}
+
+      {captionFor(deck, 'emoji') && (
+        <PCaption p={p} text={captionFor(deck, 'emoji')!} className="mt-4" />
       )}
 
       <div className="relative z-10 mt-auto">
@@ -948,6 +1004,9 @@ function LoreSlide({ deck, p }: SP) {
           </p>
         )
       )}
+      {captionFor(deck, 'lore') && (
+        <PCaption p={p} text={captionFor(deck, 'lore')!} className="mt-3" />
+      )}
     </>
   );
 }
@@ -986,12 +1045,27 @@ function CastSlide({ deck, p }: SP) {
             <p className="font-poster mt-1 text-xl leading-tight" style={{ color: p.fg }}>
               {d.archetype}
             </p>
-            <p
-              className="line-clamp-2 text-[11px] font-semibold leading-snug"
-              style={{ color: p.muted }}
-            >
-              {d.bio}
-            </p>
+            {d.quote ? (
+              <p
+                className="line-clamp-2 text-[11px] font-semibold italic leading-snug"
+                style={{ color: p.muted }}
+              >
+                &ldquo;{d.quote}&rdquo;
+                {d.words && d.words.length > 0 && (
+                  <span className="not-italic" style={{ color: p.accent }}>
+                    {' '}
+                    · {d.words.slice(0, 3).join(' · ')}
+                  </span>
+                )}
+              </p>
+            ) : (
+              <p
+                className="line-clamp-2 text-[11px] font-semibold leading-snug"
+                style={{ color: p.muted }}
+              >
+                {d.bio}
+              </p>
+            )}
           </li>
         ))}
       </ol>
@@ -1005,59 +1079,251 @@ function CastSlide({ deck, p }: SP) {
   );
 }
 
-function HighlightsSlide({ deck, p }: SP) {
-  const hits = deck.narrative.chaosHighlights.slice(0, 3);
+/* ------------------------------------------------------------------ */
+/* Pro story layer                                                     */
+/* ------------------------------------------------------------------ */
+
+/** The AI caption for a stat slide ("the tea"), if this deck has the story layer. */
+function captionFor(deck: DeckJSON, key: CaptionSlide): string | undefined {
+  return deck.narrative.story?.captions?.[key] || undefined;
+}
+
+function Caption({
+  text,
+  fg,
+  bg,
+  accent,
+  className = '',
+}: {
+  text: string;
+  fg: string;
+  bg: string;
+  accent: string;
+  className?: string;
+}) {
+  return (
+    <div
+      className={`relative z-10 rounded-2xl px-3.5 py-2.5 ${className}`}
+      style={{ background: bg }}
+    >
+      <p className="text-[8px] font-black uppercase tracking-[0.2em]" style={{ color: accent }}>
+        The tea
+      </p>
+      <p
+        className="mt-0.5 line-clamp-3 text-[12px] font-semibold leading-snug"
+        style={{ color: fg }}
+      >
+        {text}
+      </p>
+    </div>
+  );
+}
+
+function PCaption({ p, text, className }: { p: Palette; text: string; className?: string }) {
+  return (
+    <Caption
+      text={text}
+      fg={p.fg}
+      bg={p.light ? `${C.ink}12` : `${C.cream}17`}
+      accent={p.accent}
+      className={className}
+    />
+  );
+}
+
+function DaysSlide({ deck, p }: SP) {
+  const counts = new Map((deck.telemetry.topDays ?? []).map((d) => [d.date, d.count]));
+  const days = (deck.narrative.story?.loudestDays ?? []).slice(0, 5);
   return (
     <>
-      <Starburst
-        fill={p.hi}
-        className="right-5 top-[30%] z-10 h-20 w-20"
-        style={{ transform: 'rotate(10deg)' }}
-      >
-        <span className="font-poster text-lg leading-none" style={{ color: p.hiFg }}>
-          AI
-        </span>
-        <span className="text-[7px] font-black uppercase tracking-wider" style={{ color: p.hiFg }}>
-          roast
-        </span>
-      </Starburst>
       <StoryBar tone={p.light ? 'dark' : 'light'} />
-      <Title p={p} top="Greatest" bottom="hits" />
+      <Title p={p} top="The loudest" bottom="days" />
 
-      <ol className="relative z-10 my-auto space-y-4 pt-4">
-        {hits.map((h, i) => (
-          <li key={h.title} className="grid grid-cols-[46px_1fr] gap-3">
-            <span
-              className="font-poster text-4xl leading-none"
-              style={{ color: i === 0 ? p.hi : `${p.fg}59` }}
-            >
-              {String(i + 1).padStart(2, '0')}
-            </span>
-            <div className="min-w-0">
-              <p className="font-poster text-lg leading-tight" style={{ color: p.fg }}>
-                {h.title}
-              </p>
-              {h.date && (
-                <p className="font-mono-code text-[10px] font-bold" style={{ color: p.muted }}>
-                  {h.date}
-                </p>
-              )}
-              <p
-                className="mt-1 line-clamp-3 text-xs font-semibold leading-snug"
-                style={{ color: p.muted }}
+      <ol className="relative z-10 my-auto space-y-3 pt-3">
+        {days.map((d, i) => {
+          const date = splitDate(d.date);
+          const count = counts.get(d.date);
+          return (
+            <li key={d.date} className="grid grid-cols-[38px_1fr] gap-2.5">
+              <span
+                className="font-poster text-3xl leading-none"
+                style={{ color: i === 0 ? p.hi : `${p.fg}59` }}
               >
-                {h.description}
-              </p>
-            </div>
-          </li>
-        ))}
+                {i + 1}
+              </span>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="font-poster text-sm uppercase" style={{ color: p.accent }}>
+                    {date.big}
+                  </span>
+                  {count !== undefined && (
+                    <span
+                      className="font-mono-code rounded-full px-1.5 text-[10px] font-bold"
+                      style={{ background: p.tagBg, color: p.tagFg }}
+                    >
+                      {count.toLocaleString()} msgs
+                    </span>
+                  )}
+                </div>
+                <p className="font-poster truncate text-base leading-tight" style={{ color: p.fg }}>
+                  {d.title}
+                </p>
+                <p
+                  className="line-clamp-2 text-[11px] font-semibold leading-snug"
+                  style={{ color: p.muted }}
+                >
+                  {d.summary}
+                </p>
+              </div>
+            </li>
+          );
+        })}
       </ol>
     </>
   );
 }
 
-function AwardsSlide({ deck, p }: SP) {
-  const awards = deck.narrative.awards.slice(0, 4);
+function MvpSlide({ deck, p }: SP) {
+  const mvp = deck.narrative.story?.mvp;
+  const member =
+    deck.leaderboard.find((m) => m.name.toLowerCase() === mvp?.name.toLowerCase()) ??
+    deck.leaderboard[0];
+  if (!mvp || !member) return null;
+  const tiles = [
+    { label: 'Messages', value: member.messages.toLocaleString() },
+    { label: 'Stickers', value: member.stickers.toLocaleString() },
+    { label: 'Active days', value: String(member.activeDays) },
+    { label: 'Chars / msg', value: String(Math.round(member.avgLength)) },
+  ];
+  return (
+    <>
+      <Starburst
+        fill={C.green}
+        className="bottom-[27%] right-5 z-10 h-24 w-24"
+        style={{ transform: 'rotate(10deg)' }}
+      >
+        <span className="font-poster text-2xl leading-none" style={{ color: C.ink }}>
+          {Math.round(member.pct)}%
+        </span>
+        <span className="text-[7px] font-black uppercase tracking-wider" style={{ color: C.ink }}>
+          of the chat
+        </span>
+      </Starburst>
+      <StoryBar tone={p.light ? 'dark' : 'light'} />
+
+      <div className="relative z-10 mt-8">
+        <p className="font-poster text-xl leading-none" style={{ color: p.accent }}>
+          Your #1 chatter
+        </p>
+        <Tag
+          bg={C.green}
+          fg={C.ink}
+          rotate={-3}
+          className="mt-3 max-w-[85%] text-[40px] leading-[1.05]"
+        >
+          {member.name}
+        </Tag>
+        <p className="font-poster mt-5 line-clamp-4 text-xl leading-tight" style={{ color: p.fg }}>
+          {mvp.headline}
+        </p>
+      </div>
+
+      <div className="relative z-10 mt-auto grid grid-cols-2 gap-2.5">
+        {tiles.map((t) => (
+          <div
+            key={t.label}
+            className="rounded-2xl px-3 py-2.5"
+            style={{ background: p.light ? `${C.ink}12` : `${C.cream}17` }}
+          >
+            <p className="font-poster text-2xl leading-none" style={{ color: p.fg }}>
+              {t.value}
+            </p>
+            <p
+              className="mt-1 text-[9px] font-black uppercase tracking-widest"
+              style={{ color: p.muted }}
+            >
+              {t.label}
+            </p>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function ChaosFilesSlide({ deck, p }: SP) {
+  const files = deck.narrative.chaosHighlights.slice(0, 5);
+  const [open, setOpen] = useState<number | null>(null);
+  return (
+    <>
+      <StoryBar tone={p.light ? 'dark' : 'light'} />
+      <Title p={p} top="The chaos" bottom="files" />
+      <p
+        className="relative z-10 mt-2 text-[10px] font-black uppercase tracking-widest"
+        style={{ color: p.muted }}
+      >
+        Tap a folder to declassify
+      </p>
+
+      <ol className="relative z-10 my-auto space-y-2 pt-3">
+        {files.map((f, i) => {
+          const isOpen = open === i;
+          return (
+            <li key={f.title}>
+              <button
+                type="button"
+                data-interactive
+                onClick={() => setOpen(isOpen ? null : i)}
+                aria-expanded={isOpen}
+                className="relative block w-full rounded-xl rounded-tl-none px-3 py-2.5 text-left transition-transform active:scale-[0.98]"
+                style={{
+                  background: p.tagBg,
+                  color: p.tagFg,
+                  transform: `rotate(${i % 2 ? 0.6 : -0.6}deg)`,
+                }}
+              >
+                {/* folder tab */}
+                <span
+                  aria-hidden
+                  className="absolute -top-2 left-0 h-2.5 w-16 rounded-t-md"
+                  style={{ background: p.tagBg }}
+                />
+                <span className="flex items-center justify-between gap-2">
+                  <span className="font-mono-code text-[9px] font-bold opacity-60">
+                    FILE {String(i + 1).padStart(2, '0')}
+                    {f.date ? ` · ${f.date}` : ''}
+                  </span>
+                  <span
+                    className="rounded border-2 px-1.5 text-[8px] font-black uppercase tracking-widest"
+                    style={{
+                      borderColor: isOpen ? C.green : C.cobalt,
+                      color: isOpen ? C.green : C.cobalt,
+                      transform: 'rotate(-4deg)',
+                    }}
+                  >
+                    {isOpen ? 'Declassified' : 'Classified'}
+                  </span>
+                </span>
+                <span className="font-poster mt-0.5 block text-sm uppercase leading-tight">
+                  {f.title}
+                </span>
+                {isOpen && (
+                  <span className="mt-1.5 block text-[11px] font-semibold leading-snug opacity-80">
+                    {f.description}
+                  </span>
+                )}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </>
+  );
+}
+
+function AwardsSlide({ deck, p, more = false }: SP & { more?: boolean }) {
+  const awards = more ? deck.narrative.awards.slice(4, 8) : deck.narrative.awards.slice(0, 4);
+  const hasMore = !more && storySlides(deck).includes('awardsMore');
   return (
     <>
       <Starburst
@@ -1066,7 +1332,7 @@ function AwardsSlide({ deck, p }: SP) {
         style={{ transform: 'rotate(12deg)' }}
       />
       <StoryBar tone={p.light ? 'dark' : 'light'} />
-      <Title p={p} top="Hall of" bottom="fame" />
+      <Title p={p} top={more ? 'And the' : 'Hall of'} bottom={more ? 'rest' : 'fame'} />
 
       <ol className="relative z-10 my-auto space-y-3.5 pt-4">
         {awards.map((a, i) => (
@@ -1109,7 +1375,7 @@ function AwardsSlide({ deck, p }: SP) {
       </ol>
 
       <div className="relative z-10 flex items-center justify-between gap-3">
-        <Pill p={p}>Next: your receipt →</Pill>
+        <Pill p={p}>{hasMore ? 'More awards →' : 'Next: your receipt →'}</Pill>
         <Send className="h-5 w-5" style={{ color: p.fg }} aria-hidden />
       </div>
     </>
@@ -1140,8 +1406,11 @@ export function PosterSlide({ deck: rawDeck, slideId, dark = false }: Props) {
         {slideId === 'duos' && <DuosSlide deck={deck} p={p} />}
         {slideId === 'emoji' && <LexiconSlide deck={deck} p={p} />}
         {slideId === 'lore' && <LoreSlide deck={deck} p={p} />}
-        {slideId === 'highlights' && <HighlightsSlide deck={deck} p={p} />}
+        {slideId === 'days' && <DaysSlide deck={deck} p={p} />}
+        {slideId === 'mvp' && <MvpSlide deck={deck} p={p} />}
+        {slideId === 'highlights' && <ChaosFilesSlide deck={deck} p={p} />}
         {slideId === 'awards' && <AwardsSlide deck={deck} p={p} />}
+        {slideId === 'awardsMore' && <AwardsSlide deck={deck} p={p} more />}
       </div>
     </OnCobaltContext.Provider>
   );
