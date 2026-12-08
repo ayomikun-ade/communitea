@@ -86,6 +86,11 @@ export function ShareStudio({
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [checkoutMsg, setCheckoutMsg] = useState<string | null>(null);
 
+  const [showRestore, setShowRestore] = useState(false);
+  const [restoreRef, setRestoreRef] = useState('');
+  const [restoreBusy, setRestoreBusy] = useState(false);
+  const [restoreMsg, setRestoreMsg] = useState<string | null>(null);
+
   // Restore a link published earlier from this device, so it can still be copied or deleted.
   useEffect(() => {
     if (!readOnly) setPublished(loadPublishedLink(fingerprint));
@@ -228,6 +233,33 @@ export function ShareStudio({
     } catch {
       setAiStatus('error');
       setAiError('The AI roast failed. Please try again.');
+    }
+  };
+
+  const handleRestore = async () => {
+    const reference = restoreRef.trim();
+    if (reference.length < 4) {
+      setRestoreMsg('Enter the payment reference from your receipt.');
+      return;
+    }
+    setRestoreBusy(true);
+    setRestoreMsg(null);
+    try {
+      const res = await fetch('/api/pro/restore', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reference, fingerprint }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        setRestoreMsg(data.error ?? 'Could not restore right now. Please try again.');
+        return;
+      }
+      const restored: ProPass = { reference, fingerprint };
+      savePass(restored);
+      onPassChange(restored);
+    } finally {
+      setRestoreBusy(false);
     }
   };
 
@@ -551,6 +583,43 @@ export function ShareStudio({
                     </button>
                   </div>
                   {checkoutMsg && <p className="mt-2 text-[11px] text-cream/70">{checkoutMsg}</p>}
+
+                  <div className="mt-4 border-t border-cream/10 pt-3">
+                    {showRestore ? (
+                      <>
+                        <p className="text-[11px] text-cream/60">
+                          Paid on another device? Enter the payment reference from your receipt.
+                        </p>
+                        <div className="mt-2 flex gap-2">
+                          <input
+                            type="text"
+                            value={restoreRef}
+                            onChange={(e) => setRestoreRef(e.target.value)}
+                            placeholder="Payment reference"
+                            aria-label="Payment reference"
+                            className={`${INPUT} flex-1 font-mono-code`}
+                          />
+                          <button
+                            type="button"
+                            disabled={restoreBusy}
+                            onClick={() => void handleRestore()}
+                            className={BTN_SECONDARY}
+                          >
+                            {restoreBusy ? 'Checking…' : 'Restore'}
+                          </button>
+                        </div>
+                        {restoreMsg && <p className="mt-2 text-[11px] text-rose-200">{restoreMsg}</p>}
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setShowRestore(true)}
+                        className="text-[11px] font-bold text-cream/50 underline-offset-2 hover:text-cream hover:underline"
+                      >
+                        Already paid on another device? Restore Pro
+                      </button>
+                    )}
+                  </div>
                 </>
               )}
             </section>
