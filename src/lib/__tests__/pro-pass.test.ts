@@ -8,14 +8,14 @@ import { createPassStore } from '@/lib/pro/pass-store';
 
 describe('chatFingerprint', () => {
   it('is stable for a chat and ignores cosmetic edits', () => {
-    const deck = getDemoDeck('gossip-zone')!;
+    const deck = getDemoDeck('the-backchannel')!;
     const renamed = { ...deck, meta: { ...deck.meta, groupName: 'Something Else' } };
     expect(chatFingerprint(deck.telemetry)).toBe(chatFingerprint(renamed.telemetry));
     expect(chatFingerprint(deck.telemetry)).toMatch(/^[0-9a-f]{16}$/);
   });
 
   it('differs between chats', () => {
-    const a = getDemoDeck('gossip-zone')!;
+    const a = getDemoDeck('the-backchannel')!;
     const b = getDemoDeck('lagos-tech-bros')!;
     expect(chatFingerprint(a.telemetry)).not.toBe(chatFingerprint(b.telemetry));
   });

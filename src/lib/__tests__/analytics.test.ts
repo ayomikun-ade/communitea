@@ -5,11 +5,11 @@ import { parseWhatsAppChat } from '@/lib/parsers/whatsapp';
 describe('computeAnalytics', () => {
   it('computes telemetry, leaderboard, 5-minute duos, emojis, and lexicon accurately', () => {
     const sample = [
-      '20/06/2026, 22:00 - truella.: omo wahala 😭😭',
-      '20/06/2026, 22:02 - Vixs: omo see wahala 💀',
-      '20/06/2026, 22:04 - truella.: sticker omitted',
+      '20/06/2026, 22:00 - Simi: omo wahala 😭😭',
+      '20/06/2026, 22:02 - Bayo: omo see wahala 💀',
+      '20/06/2026, 22:04 - Simi: sticker omitted',
       '20/06/2026, 22:15 - Dami: <Media omitted>',
-      '21/06/2026, 09:00 - truella.: morning vibes',
+      '21/06/2026, 09:00 - Simi: morning vibes',
     ].join('\n');
 
     const parsed = parseWhatsAppChat(sample);
@@ -27,13 +27,14 @@ describe('computeAnalytics', () => {
       count: 4,
     });
 
-    expect(analytics.leaderboard[0].name).toBe('truella.');
+    expect(analytics.leaderboard[0].name).toBe('Simi');
     expect(analytics.leaderboard[0].messages).toBe(3);
 
-    // 22:00 truella -> 22:02 Vixs (1), 22:02 Vixs -> 22:04 truella (2). 22:15 Dami is > 5m after 22:04.
+    // 22:00 Simi -> 22:02 Bayo (1), 22:02 Bayo -> 22:04 Simi (2). 22:15 Dami is > 5m after 22:04.
+    // Duo names are stored in alphabetical order.
     expect(analytics.duos[0]).toEqual({
-      a: 'truella.',
-      b: 'Vixs',
+      a: 'Bayo',
+      b: 'Simi',
       interactions: 2,
     });
 

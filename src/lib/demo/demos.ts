@@ -1,10 +1,10 @@
 import type { DeckJSON } from '@/lib/schema/deck';
 
 export const DEMO_DECKS: Record<string, DeckJSON> = {
-  'gossip-zone': {
+  'the-backchannel': {
     meta: {
-      id: 'gossip-zone',
-      groupName: 'GOSSIP ZONE',
+      id: 'the-backchannel',
+      groupName: 'THE BACKCHANNEL',
       platform: 'whatsapp',
       dateRange: { start: '2026-04-10', end: '2026-12-06', days: 241 },
       theme: 'poster',
@@ -50,7 +50,7 @@ export const DEMO_DECKS: Record<string, DeckJSON> = {
       loudestDay: {
         date: '2026-10-14',
         count: 318,
-        sample: 'truella.: nobody move, I have screenshots from the standup 😭😭',
+        sample: 'Simi: nobody move, I have screenshots from the standup 😭😭',
       },
       loudestHour: {
         date: '2026-10-14',
@@ -66,17 +66,17 @@ export const DEMO_DECKS: Record<string, DeckJSON> = {
       ],
     },
     leaderboard: [
-      { name: 'truella.', messages: 1420, pct: 27.1, stickers: 310, media: 420, stickerRate: 21.8, avgLength: 42, activeDays: 198 },
-      { name: 'Vixs', messages: 1180, pct: 22.5, stickers: 185, media: 310, stickerRate: 15.7, avgLength: 56, activeDays: 186 },
+      { name: 'Simi', messages: 1420, pct: 27.1, stickers: 310, media: 420, stickerRate: 21.8, avgLength: 42, activeDays: 198 },
+      { name: 'Bayo', messages: 1180, pct: 22.5, stickers: 185, media: 310, stickerRate: 15.7, avgLength: 56, activeDays: 186 },
       { name: 'Dami', messages: 940, pct: 17.9, stickers: 120, media: 240, stickerRate: 12.8, avgLength: 88, activeDays: 164 },
       { name: 'Kola', messages: 760, pct: 14.5, stickers: 95, media: 195, stickerRate: 12.5, avgLength: 39, activeDays: 151 },
       { name: 'Zainab', messages: 590, pct: 11.3, stickers: 60, media: 145, stickerRate: 10.2, avgLength: 64, activeDays: 128 },
       { name: 'Tobi', messages: 350, pct: 6.7, stickers: 20, media: 70, stickerRate: 5.7, avgLength: 31, activeDays: 74 },
     ],
     duos: [
-      { a: 'Vixs', b: 'truella.', interactions: 412 },
-      { a: 'Dami', b: 'truella.', interactions: 284 },
-      { a: 'Kola', b: 'Vixs', interactions: 198 },
+      { a: 'Bayo', b: 'Simi', interactions: 412 },
+      { a: 'Dami', b: 'Simi', interactions: 284 },
+      { a: 'Kola', b: 'Bayo', interactions: 198 },
       { a: 'Dami', b: 'Zainab', interactions: 146 },
     ],
     lexicon: {
@@ -108,27 +108,27 @@ export const DEMO_DECKS: Record<string, DeckJSON> = {
       {
         question: 'Who is buying amala after Friday sprint?',
         options: [
-          { label: 'truella. (she broke prod)', votes: 4 },
+          { label: 'Simi (she broke prod)', votes: 4 },
           { label: 'Kola (just got paid)', votes: 2 },
         ],
         totalVotes: 6,
-        sender: 'Vixs',
+        sender: 'Bayo',
         date: '2026-09-18',
       },
     ],
     renames: [
-      { date: '2026-05-02', actor: 'Vixs', from: 'Dev Standup', to: 'Zero Bugs Club' },
-      { date: '2026-07-19', actor: 'truella.', from: 'Zero Bugs Club', to: 'Prod Is On Fire' },
-      { date: '2026-10-14', actor: 'Dami', from: 'Prod Is On Fire', to: 'GOSSIP ZONE' },
+      { date: '2026-05-02', actor: 'Bayo', from: 'Dev Standup', to: 'Zero Bugs Club' },
+      { date: '2026-07-19', actor: 'Simi', from: 'Zero Bugs Club', to: 'Prod Is On Fire' },
+      { date: '2026-10-14', actor: 'Dami', from: 'Prod Is On Fire', to: 'THE BACKCHANNEL' },
     ],
     narrative: {
       chaosRank: 'Certified Tea Factory',
       chaosScore: 91,
-      tagline: '6 devs, 1 departed legend, 5,240 receipts, and zero impulse control.',
+      tagline: 'Six devs, 5,240 receipts and zero impulse control.',
       chaosHighlights: [
         {
           title: 'The Screenshot Incident',
-          description: 'Standup went off the rails and truella. had receipts ready before anyone could log off. 318 messages by midnight.',
+          description: 'Standup went off the rails and Simi had receipts ready before anyone could log off. 318 messages by midnight.',
           date: '2026-10-14',
         },
         {
@@ -138,69 +138,69 @@ export const DEMO_DECKS: Record<string, DeckJSON> = {
         },
         {
           title: 'The Amala Tribunal',
-          description: 'Vixs put Friday amala to a vote. "She broke prod" won 4 to 2 and truella. is still appealing.',
+          description: 'Bayo put Friday amala to a vote. "She broke prod" won 4 to 2 and Simi is still appealing.',
           date: '2026-09-18',
         },
         {
           title: 'Prod Is On Fire',
-          description: 'truella. renamed the group mid-outage. Nobody renamed it back for almost three months.',
+          description: 'Simi renamed the group mid-outage. Nobody renamed it back for almost three months.',
           date: '2026-07-19',
         },
         {
           title: 'Zero Bugs Club',
-          description: 'Vixs launched a new group name and a promise. Neither survived the summer.',
+          description: 'Bayo launched a new group name and a promise. Neither survived the summer.',
           date: '2026-05-02',
         },
       ],
       awards: [
-        { award: 'Chat MVP', emoji: '👑', winner: 'truella.', reason: 'Carried 27.1% of the entire chat with 1,420 messages.' },
-        { award: 'Sticker Menace', emoji: '🎭', winner: 'truella.', reason: 'Dropped 310 stickers (21.8% sticker rate).' },
+        { award: 'Chat MVP', emoji: '👑', winner: 'Simi', reason: 'Carried 27.1% of the entire chat with 1,420 messages.' },
+        { award: 'Sticker Menace', emoji: '🎭', winner: 'Simi', reason: 'Dropped 310 stickers (21.8% sticker rate).' },
         { award: 'Thinkpiece Author', emoji: '📜', winner: 'Dami', reason: 'Averaged 88 characters per message — allergic to one-word replies.' },
-        { award: 'Inseparable Duo', emoji: '⚡', winner: 'Vixs & truella.', reason: '412 back-to-back replies within 5 minutes.' },
+        { award: 'Inseparable Duo', emoji: '⚡', winner: 'Bayo & Simi', reason: '412 back-to-back replies within 5 minutes.' },
         { award: 'Night Shift Supervisor', emoji: '🌙', winner: 'Kola', reason: 'Most of his 760 messages landed after midnight, usually about prod logs.' },
-        { award: 'Poll Commissioner', emoji: '🗳️', winner: 'Vixs', reason: 'Called the amala tribunal and started half the polls this year.' },
+        { award: 'Poll Commissioner', emoji: '🗳️', winner: 'Bayo', reason: 'Called the amala tribunal and started half the polls this year.' },
         { award: 'Voice of Reason', emoji: '🕊️', winner: 'Zainab', reason: 'Kept the group focused for 30 seconds at a time. A record.' },
         { award: 'Witness Protection', emoji: '👻', winner: 'Tobi', reason: '6.7% share, yet always online when drama starts.' },
       ],
       dossiers: [
-        { name: 'truella.', archetype: 'Chief Yapper', badge: 'NO.1', bio: '27.1% of the noise, 310 stickers, and undefeated screenshot speed.', quote: 'nobody move, I have screenshots from the standup', words: ['omo', 'screenshots', 'abeg'] },
-        { name: 'Vixs', archetype: 'Chaos Catalyst', badge: 'VIBE', bio: 'Clocked 1,180 messages across 186 days and started half the polls.', quote: 'omo see the PR comment Kola just left, we are finished', words: ['omo see', 'wahala'] },
+        { name: 'Simi', archetype: 'Chief Yapper', badge: 'NO.1', bio: '27.1% of the noise, 310 stickers, and undefeated screenshot speed.', quote: 'nobody move, I have screenshots from the standup', words: ['omo', 'screenshots', 'abeg'] },
+        { name: 'Bayo', archetype: 'Chaos Catalyst', badge: 'VIBE', bio: 'Clocked 1,180 messages across 186 days and started half the polls.', quote: 'omo see the PR comment Kola just left, we are finished', words: ['omo see', 'wahala'] },
         { name: 'Dami', archetype: 'Essay Menace', badge: 'TL;DR', bio: 'Writes 88-char paragraphs while everyone else sends crying emojis.', quote: 'we are not pushing to main on a Friday', words: ['deploy', 'standup'] },
         { name: 'Kola', archetype: 'Night-Shift Regular', badge: '2AM', bio: '760 messages, mostly after midnight when prod logs look suspicious.' },
         { name: 'Zainab', archetype: 'Voice of Reason', badge: 'CALM', bio: 'Tries to keep the group focused for 30 seconds before giving up.' },
         { name: 'Tobi', archetype: 'Stealth Observer', badge: 'GHOST', bio: 'Appears once a week, drops one devastating sentence, vanishes.' },
       ],
       quotes: [
-        { author: 'truella.', text: 'nobody move, I have screenshots from the standup 😭😭', date: '2026-10-14' },
+        { author: 'Simi', text: 'nobody move, I have screenshots from the standup 😭😭', date: '2026-10-14' },
         { author: 'Dami', text: 'we are not pushing to main on a Friday unless you want to spend Sunday with AWS billing.', date: '2026-06-20' },
-        { author: 'Vixs', text: 'omo see the PR comment Kola just left, we are finished 💀', date: '2026-09-18' },
+        { author: 'Bayo', text: 'omo see the PR comment Kola just left, we are finished 💀', date: '2026-09-18' },
       ],
       story: {
         captions: {
           volume: 'Nearly 22 messages a day, and a quarter of them were screenshots, stickers or memes.',
           months: 'June and October went off: the Friday deploy standoff, then the screenshot incident.',
           clock: '9PM is debugging time, which in this group means roasting whoever broke prod.',
-          loudest: 'Standup went off the rails and truella. had screenshots ready before anyone could log off.',
-          leaderboard: 'truella. carried over a quarter of the chat; Vixs spent the year trying to catch up.',
-          duos: 'Vixs and truella. reply to each other faster than they reply to their managers.',
+          loudest: 'Standup went off the rails and Simi had screenshots ready before anyone could log off.',
+          leaderboard: 'Simi carried over a quarter of the chat; Bayo spent the year trying to catch up.',
+          duos: 'Bayo and Simi reply to each other faster than they reply to their managers.',
           emoji: 'Crying-laughing and a skull: this group is either dying of laughter or just dying.',
           lore: 'Three renames in one year, each one typed in the middle of a crisis.',
         },
         loudestDays: [
-          { date: '2026-10-14', title: 'The screenshot incident', summary: 'Standup leaked into the group and truella. had receipts for everyone.' },
+          { date: '2026-10-14', title: 'The screenshot incident', summary: 'Standup leaked into the group and Simi had receipts for everyone.' },
           { date: '2026-06-20', title: 'Friday deploy standoff', summary: 'Dami said no to a Friday push and the chat picked sides all day.' },
-          { date: '2026-09-18', title: 'The amala tribunal', summary: 'Vixs put lunch to a vote; "she broke prod" won 4 to 2.' },
+          { date: '2026-09-18', title: 'The amala tribunal', summary: 'Bayo put lunch to a vote; "she broke prod" won 4 to 2.' },
           { date: '2026-07-19', title: 'Prod is on fire', summary: 'An outage, a new group name and 233 messages of panic.' },
-          { date: '2026-05-02', title: 'Zero bugs club', summary: 'A new name and a bold promise from Vixs. Neither lasted.' },
+          { date: '2026-05-02', title: 'Zero bugs club', summary: 'A new name and a bold promise from Bayo. Neither lasted.' },
         ],
         mvp: {
-          name: 'truella.',
+          name: 'Simi',
           headline: 'More than one in every four messages, 310 stickers, and the fastest screenshot hand in tech.',
         },
         duoNicknames: [
-          { a: 'Vixs', b: 'truella.', nickname: 'Mutual Enablers' },
-          { a: 'Dami', b: 'truella.', nickname: 'Standup Survivors' },
-          { a: 'Kola', b: 'Vixs', nickname: 'PR Comment Rivals' },
+          { a: 'Bayo', b: 'Simi', nickname: 'Mutual Enablers' },
+          { a: 'Dami', b: 'Simi', nickname: 'Standup Survivors' },
+          { a: 'Kola', b: 'Bayo', nickname: 'PR Comment Rivals' },
           { a: 'Dami', b: 'Zainab', nickname: 'The Last Adults' },
         ],
       },

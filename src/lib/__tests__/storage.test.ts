@@ -17,7 +17,7 @@ describe('localDeckStorage', () => {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'communitea-decks-'));
     tempDirs.push(dir);
     const store = createLocalDeckStorage(dir);
-    const demo = getDemoDeck('gossip-zone')!;
+    const demo = getDemoDeck('the-backchannel')!;
 
     const saved = await store.save(demo, '30d');
     expect(saved.id).toBeTruthy();

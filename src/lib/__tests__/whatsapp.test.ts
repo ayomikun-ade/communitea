@@ -4,11 +4,11 @@ import { applyPrivacyMask, parseWhatsAppChat } from '@/lib/parsers/whatsapp';
 describe('parseWhatsAppChat', () => {
   it('parses iOS and Android formats with invisible Unicode chars and multiline messages', () => {
     const sample = [
-      '\ufeff\u200e[18/06/2026, 21:05:10] \u200eVixs: Messages and calls are end-to-end encrypted.',
-      '\u200e[18/06/2026, 9:06:12\u202fPM] truella.: omo see what happened',
+      '\ufeff\u200e[18/06/2026, 21:05:10] \u200eBayo: Messages and calls are end-to-end encrypted.',
+      '\u200e[18/06/2026, 9:06:12\u202fPM] Simi: omo see what happened',
       'at standup today 💀',
       '18/06/2026, 9:08 pm - Dami: <Media omitted>',
-      '18/06/2026, 9:09 pm - truella.: sticker omitted',
+      '18/06/2026, 9:09 pm - Simi: sticker omitted',
       '18/06/2026, 9:10 pm - Kola: This message was deleted',
     ].join('\n');
 
@@ -45,9 +45,9 @@ describe('parseWhatsAppChat', () => {
 
   it('parses group renames, departures, and WhatsApp poll blocks', () => {
     const sample = [
-      '20/06/2026, 14:00 - Vixs changed the subject from "Standup" to "GOSSIP ZONE"',
+      '20/06/2026, 14:00 - Bayo changed the subject from "Standup" to "THE BACKCHANNEL"',
       '20/06/2026, 14:01 - Tobi left',
-      '20/06/2026, 14:05 - truella.: POLL:',
+      '20/06/2026, 14:05 - Simi: POLL:',
       'Amala spot?',
       'OPTION: Yakoyo (4 votes)',
       'OPTION: White House (2 votes)',
@@ -57,20 +57,20 @@ describe('parseWhatsAppChat', () => {
     expect(res.renames).toHaveLength(1);
     expect(res.renames[0]).toEqual({
       date: '2026-06-20',
-      actor: 'Vixs',
+      actor: 'Bayo',
       from: 'Standup',
-      to: 'GOSSIP ZONE',
+      to: 'THE BACKCHANNEL',
     });
     expect(res.departedMembers).toEqual(['Tobi']);
     expect(res.polls).toHaveLength(1);
     expect(res.polls[0].totalVotes).toBe(6);
-    expect(res.meta.inferredGroupName).toBe('GOSSIP ZONE');
+    expect(res.meta.inferredGroupName).toBe('THE BACKCHANNEL');
   });
 
   it('applies privacy masking for URLs, phone numbers, and member aliases', () => {
     const sample = [
-      '[20/06/2026, 14:00:00] truella.: call +234 801 234 5678 or check https://example.com',
-      '[20/06/2026, 14:01:00] Vixs: bet',
+      '[20/06/2026, 14:00:00] Simi: call +234 801 234 5678 or check https://example.com',
+      '[20/06/2026, 14:01:00] Bayo: bet',
     ].join('\n');
 
     const parsed = parseWhatsAppChat(sample);

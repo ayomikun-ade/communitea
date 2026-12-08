@@ -25,7 +25,7 @@ const STEPS = [
 ];
 
 function HeroDeck() {
-  const base = DEMO_DECKS['gossip-zone'];
+  const base = DEMO_DECKS['the-backchannel'];
   const deck: DeckJSON = { ...base, meta: { ...base.meta, theme: 'poster-dark' } };
   return (
     <div className="relative mx-auto h-[540px] w-full max-w-[460px]">
@@ -91,7 +91,7 @@ export default function HomePage() {
         {/* Tape bands */}
         <section className="relative h-36 overflow-hidden" aria-hidden>
           <TapeBand
-            text="OMO • ABEG • THIS MESSAGE WAS DELETED • WHO ADDED MUMMY • SEEN 2:14AM • NOBODY MOVE •"
+            text="OMO • ABEG • THIS MESSAGE WAS DELETED • WHO ADDED MY MUM • SEEN 2:14AM • NOBODY MOVE •"
             bg={C.cobalt}
             fg={C.cream}
             rotate={-3}

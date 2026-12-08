@@ -4,7 +4,7 @@ import { groundNarrative } from '@/lib/narrative/ai-provider';
 import type { NarrativeInput } from '@/lib/narrative/types';
 import { DeckNarrativeSchema } from '@/lib/schema/deck';
 
-const deck = getDemoDeck('gossip-zone')!;
+const deck = getDemoDeck('the-backchannel')!;
 
 const input: NarrativeInput = {
   groupName: deck.meta.groupName,
@@ -21,7 +21,7 @@ const input: NarrativeInput = {
   roastLevel: 'unhinged',
   slices: {
     loudestDaysSnippets: [
-      { date: '2026-10-14', sender: 'truella.', text: 'nobody move, I have screenshots from the standup' },
+      { date: '2026-10-14', sender: 'Simi', text: 'nobody move, I have screenshots from the standup' },
     ],
     loudestHoursSnippets: [],
     renames: [],
@@ -44,13 +44,13 @@ describe('story layer schema', () => {
       story: {
         captions: { months: 'October was the screenshot war', clock: 42 },
         loudestDays: 'nope',
-        mvp: { name: 'truella.', headline: 'Carried the chat.' },
+        mvp: { name: 'Simi', headline: 'Carried the chat.' },
       },
     });
     expect(parsed.story?.captions?.months).toBe('October was the screenshot war');
     expect(parsed.story?.captions?.clock).toBeUndefined();
     expect(parsed.story?.loudestDays).toBeUndefined();
-    expect(parsed.story?.mvp?.name).toBe('truella.');
+    expect(parsed.story?.mvp?.name).toBe('Simi');
   });
 });
 
@@ -58,8 +58,8 @@ describe('groundNarrative', () => {
   const narrative = DeckNarrativeSchema.parse({
     ...deck.narrative,
     quotes: [
-      { author: 'truella.', text: 'Nobody move, I have screenshots!' }, // real (punctuation differs)
-      { author: 'Vixs', text: 'nobody move, I have screenshots' }, // real words, wrong person
+      { author: 'Simi', text: 'Nobody move, I have screenshots!' }, // real (punctuation differs)
+      { author: 'Bayo', text: 'nobody move, I have screenshots' }, // real words, wrong person
       { author: 'Dami', text: 'I invented this line' }, // never said
     ],
     dossiers: [
@@ -73,8 +73,8 @@ describe('groundNarrative', () => {
       ],
       mvp: { name: 'Someone Random', headline: '...' },
       duoNicknames: [
-        { a: 'Vixs', b: 'truella.', nickname: 'Mutual enablers' },
-        { a: 'Ghost', b: 'truella.', nickname: 'Not real' },
+        { a: 'Bayo', b: 'Simi', nickname: 'Mutual enablers' },
+        { a: 'Ghost', b: 'Simi', nickname: 'Not real' },
       ],
     },
   });
@@ -82,7 +82,7 @@ describe('groundNarrative', () => {
   const grounded = groundNarrative(narrative, input);
 
   it('keeps only quotes the author actually sent', () => {
-    expect(grounded.quotes.map((q) => q.author)).toEqual(['truella.']);
+    expect(grounded.quotes.map((q) => q.author)).toEqual(['Simi']);
     expect(grounded.dossiers.find((d) => d.name === 'Dami')?.quote).toBeTruthy();
     expect(grounded.dossiers.find((d) => d.name === 'Kola')?.quote).toBeUndefined();
   });

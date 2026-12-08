@@ -4,13 +4,13 @@ import { formatWhatsAppReceipt } from '@/lib/export/whatsapp-receipt';
 
 describe('exports', () => {
   it('formats a WhatsApp text receipt', () => {
-    const deck = getDemoDeck('gossip-zone');
+    const deck = getDemoDeck('the-backchannel');
     expect(deck).not.toBeNull();
     if (!deck) return;
 
     const receipt = formatWhatsAppReceipt(deck);
-    expect(receipt).toContain('COMMUNITEA RECAP — GOSSIP ZONE');
+    expect(receipt).toContain('COMMUNITEA RECAP — THE BACKCHANNEL');
     expect(receipt).toContain('5,240');
-    expect(receipt).toContain('truella.');
+    expect(receipt).toContain('Simi');
   });
 });

@@ -61,7 +61,7 @@ export default async function OpenGraphImage() {
         }}
       >
         <Tape
-          text="OMO • ABEG • THIS MESSAGE WAS DELETED • WHO ADDED MUMMY • SEEN 2:14AM •"
+          text="OMO • ABEG • THIS MESSAGE WAS DELETED • WHO ADDED MY MUM • SEEN 2:14AM •"
           bg={C.cobalt}
           fg={C.cream}
           top={470}

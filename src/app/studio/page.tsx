@@ -59,7 +59,7 @@ function StudioContent() {
               Upload a chat
             </Link>
             <Link
-              href="/studio?demo=gossip-zone"
+              href="/studio?demo=the-backchannel"
               className="rounded-full border border-cream/25 px-5 py-2.5 text-sm font-bold text-cream hover:bg-cream/10"
             >
               Watch a demo

@@ -5,7 +5,7 @@ import { DeckNarrativeSchema } from '@/lib/schema/deck';
 
 describe('generateAiNarrative', () => {
   it('falls back to deterministic narrative when no LLM API keys are configured', async () => {
-    const demo = getDemoDeck('gossip-zone')!;
+    const demo = getDemoDeck('the-backchannel')!;
     const res = await generateAiNarrative({
       groupName: demo.meta.groupName,
       roastLevel: 'chaos',
