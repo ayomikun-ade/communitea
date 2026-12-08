@@ -17,6 +17,13 @@ export interface AiNarrativeResult {
   provider: string;
 }
 
+/** Evenly thins a list to at most `max` items (keeps the spread across members/time). */
+function spread<T>(items: T[], max: number): T[] {
+  if (items.length <= max) return items;
+  const step = items.length / max;
+  return Array.from({ length: max }, (_, i) => items[Math.floor(i * step)]);
+}
+
 function buildPrompt(input: NarrativeInput): string {
   const toneGuide =
     input.roastLevel === 'wholesome'
@@ -25,50 +32,84 @@ function buildPrompt(input: NarrativeInput): string {
         ? 'Unfiltered, dramatic, hilarious, and playfully ruthless (never hateful or cruel).'
         : 'Witty, chaotic, and playful group-chat banter.';
 
+  const t = input.telemetry;
+  const peakHour = t.hourly.indexOf(Math.max(...t.hourly));
+  const night = t.hourly.slice(0, 5).reduce((a, b) => a + b, 0);
+
   const payload = {
     groupName: input.groupName,
     roastLevel: input.roastLevel,
     telemetry: {
-      totalMessages: input.telemetry.totalMessages,
-      totalMedia: input.telemetry.totalMedia,
-      totalStickers: input.telemetry.totalStickers,
-      activeDays: input.telemetry.activeDays,
-      avgMessagesPerDay: input.telemetry.avgMessagesPerDay,
-      activeMembers: input.telemetry.activeMembers,
-      departedMembers: input.telemetry.departedMembers,
-      loudestDay: input.telemetry.loudestDay,
-      loudestHour: input.telemetry.loudestHour,
+      totalMessages: t.totalMessages,
+      totalMedia: t.totalMedia,
+      totalStickers: t.totalStickers,
+      deletedMessages: t.deletedCount,
+      activeDays: t.activeDays,
+      avgMessagesPerDay: t.avgMessagesPerDay,
+      activeMembers: t.activeMembers,
+      departedMembers: t.departedMembers,
+      monthly: t.monthly.map((m) => ({ month: m.key, count: m.count, peak: m.hot })),
+      peakHour: `${String(peakHour).padStart(2, '0')}:00`,
+      midnightTo5amShare: t.totalMessages ? Math.round((night / t.totalMessages) * 100) + '%' : '0%',
+      busiestWeekday: [...t.dayOfWeek].sort((a, b) => b.count - a.count)[0]?.day,
+      loudestDay: t.loudestDay,
+      loudestHour: t.loudestHour,
+      topDays: t.topDays ?? [{ date: t.loudestDay.date, count: t.loudestDay.count }],
     },
     leaderboard: input.leaderboard.slice(0, 8),
-    duos: input.duos.slice(0, 5),
+    duos: input.duos.slice(0, 6),
     lexicon: {
       topEmojis: input.lexicon.topEmojis.slice(0, 6),
-      topWords: input.lexicon.topWords.slice(0, 10),
+      topWords: input.lexicon.topWords.slice(0, 12),
+      topPhrases: input.lexicon.topBigrams.slice(0, 6),
     },
-    slices: {
-      renames: input.slices.renames.slice(-5),
-      polls: input.slices.polls.slice(0, 3),
-      loudestDaysSnippets: input.slices.loudestDaysSnippets.slice(0, 15),
-      stratifiedSamples: input.slices.stratifiedSamples.slice(0, 25),
-      longestMessages: input.slices.longestMessages.slice(0, 5),
-    },
+    renames: input.slices.renames.slice(-6),
+    polls: input.slices.polls.slice(0, 4),
+    // Real messages to ground the story in (date, sender, text).
+    messagesFromLoudestDays: input.slices.loudestDaysSnippets.slice(0, 40),
+    messagesFromLoudestHours: input.slices.loudestHoursSnippets.slice(0, 24),
+    messagesSampledAcrossMembers: spread(input.slices.stratifiedSamples, 150),
+    longestMessages: input.slices.longestMessages.slice(0, 10),
   };
 
   return [
     `You are writing a playful year-in-review recap for a WhatsApp group chat called "${input.groupName}".`,
-    `Tone: ${toneGuide}`,
-    `CRITICAL RULE: Ground EVERY quote, award, and highlight strictly in the provided telemetry and message snippets. Never invent events or quotes not supported by the data.`,
-    `Do NOT use emoji in any text field. The only emoji allowed is the single "emoji" value on each award.`,
-    `Return ONLY valid JSON matching this exact shape:`,
+    `Tone: ${toneGuide} Casual, the way friends in this chat talk; light Nigerian/West African slang is welcome where the chat itself uses it.`,
+    ``,
+    `RULES (follow all of them):`,
+    `1. Ground everything in the data and messages provided. Never invent events, numbers, dates or quotes. If you are not sure something happened, leave it out.`,
+    `2. Every "quote" must be copied exactly from a message in the data, by the person it is attributed to.`,
+    `3. Never mention or guess anyone's romantic or sex life, sexuality, religion, health, money or appearance, and never reveal phone numbers, emails or addresses, even if the messages discuss them.`,
+    `4. Roast behaviour in the chat (lateness, sticker spam, essays, vanishing), never who someone is. Nothing hateful, nothing that could genuinely hurt.`,
+    `5. No emoji anywhere except the single "emoji" value on each award.`,
+    `6. Keep every caption to one sentence of at most 120 characters.`,
+    ``,
+    `Return ONLY valid JSON with exactly this shape:`,
     `{`,
     `  "chaosRank": "short 2-4 word rank title",`,
     `  "chaosScore": integer 0-100,`,
     `  "tagline": "1 punchy sentence summarizing the group",`,
-    `  "chaosHighlights": [{ "title": "...", "description": "...", "date": "YYYY-MM-DD" }],`,
-    `  "awards": [{ "award": "...", "emoji": "👑", "winner": "member name", "reason": "..." }],`,
-    `  "dossiers": [{ "name": "member name", "archetype": "...", "badge": "SHORT", "bio": "..." }],`,
-    `  "quotes": [{ "author": "member name", "text": "exact grounded quote", "date": "YYYY-MM-DD" }]`,
+    `  "chaosHighlights": [5 to 7 of the year's most memorable moments, as { "title": "3-6 word title", "description": "1-2 sentences on what happened", "date": "YYYY-MM-DD" }],`,
+    `  "awards": [6 to 8 awards, as { "award": "...", "emoji": "one emoji", "winner": "member name (or two names joined with &)", "reason": "1 sentence" }],`,
+    `  "dossiers": [one per member in the leaderboard (max 6), as { "name": "...", "archetype": "2-4 words", "badge": "SHORT TAG, max 8 chars", "bio": "1 sentence", "quote": "a line they actually sent", "words": ["2-3 words or phrases they use a lot"] }],`,
+    `  "quotes": [3 to 5 of the funniest lines, as { "author": "...", "text": "exact quote", "date": "YYYY-MM-DD" }],`,
+    `  "story": {`,
+    `    "captions": {`,
+    `      "volume": "what kept the chat this busy",`,
+    `      "months": "why the peak month(s) went off",`,
+    `      "clock": "what the chat is like at its peak hour or late at night",`,
+    `      "loudest": "what happened on the loudest day",`,
+    `      "leaderboard": "the story of who carried the chat",`,
+    `      "duos": "what the top duo is always going back and forth about",`,
+    `      "emoji": "what the group's favourite emoji and words say about it",`,
+    `      "lore": "the story behind the renames or the top poll"`,
+    `    },`,
+    `    "loudestDays": [for each entry in telemetry.topDays, in that order: { "date": "same date", "title": "3-6 words", "summary": "what happened, max 110 characters" }],`,
+    `    "mvp": { "name": "the #1 member in the leaderboard", "headline": "1-2 sentences on why they are the MVP" },`,
+    `    "duoNicknames": [for each duo: { "a": "...", "b": "...", "nickname": "2-5 word nickname for the pair" }]`,
+    `  }`,
     `}`,
+    ``,
     `Data:`,
     JSON.stringify(payload),
   ].join('\n');
@@ -128,6 +169,54 @@ async function callOpenAI(prompt: string, apiKey: string): Promise<unknown> {
   return JSON.parse(raw);
 }
 
+const normalize = (t: string) =>
+  t
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+
+/**
+ * Drops anything the AI couldn't have got from the data: quotes that don't appear in
+ * the messages we sent, "loudest days" that aren't real top days, and MVP / duo entries
+ * for people who aren't in the chat. Exported for tests.
+ */
+export function groundNarrative(narrative: DeckNarrative, input: NarrativeInput): DeckNarrative {
+  const corpus = [
+    ...input.slices.loudestDaysSnippets,
+    ...input.slices.loudestHoursSnippets,
+    ...input.slices.stratifiedSamples,
+    ...input.slices.longestMessages,
+  ].map((m) => ({ sender: normalize(m.sender), text: normalize(m.text) }));
+  const said = (author: string | undefined, quote: string) => {
+    const q = normalize(quote);
+    if (q.length < 4) return false;
+    const who = author ? normalize(author) : null;
+    return corpus.some((m) => m.text.includes(q) && (!who || m.sender === who));
+  };
+
+  const members = new Set(input.leaderboard.map((m) => normalize(m.name)));
+  const isMember = (n: string) => members.has(normalize(n));
+  const topDays = new Set(
+    (input.telemetry.topDays ?? [{ date: input.telemetry.loudestDay.date }]).map((d) => d.date)
+  );
+  const story = narrative.story;
+
+  return {
+    ...narrative,
+    quotes: narrative.quotes.filter((q) => said(q.author, q.text)),
+    dossiers: narrative.dossiers.map((d) => ({
+      ...d,
+      quote: d.quote && said(d.name, d.quote) ? d.quote : undefined,
+    })),
+    story: story && {
+      ...story,
+      loudestDays: story.loudestDays?.filter((d) => topDays.has(d.date)),
+      mvp: story.mvp && isMember(story.mvp.name) ? story.mvp : undefined,
+      duoNicknames: story.duoNicknames?.filter((d) => isMember(d.a) && isMember(d.b)),
+    },
+  };
+}
+
 export async function generateAiNarrative(input: NarrativeInput): Promise<AiNarrativeResult> {
   const geminiKey = process.env.GEMINI_API_KEY?.trim();
   const openaiKey = process.env.OPENAI_API_KEY?.trim();
@@ -142,7 +231,9 @@ export async function generateAiNarrative(input: NarrativeInput): Promise<AiNarr
   for (const attempt of attempts) {
     try {
       const parsed = DeckNarrativeSchema.safeParse(await attempt.run());
-      if (parsed.success) return { narrative: parsed.data, provider: attempt.name };
+      if (parsed.success) {
+        return { narrative: groundNarrative(parsed.data, input), provider: attempt.name };
+      }
       console.error(`[narrative] ${attempt.name} returned JSON that doesn't match the schema`);
     } catch (err) {
       console.error(`[narrative] ${attempt.name} failed:`, err instanceof Error ? err.message : err);

@@ -1,4 +1,4 @@
-import type { DeckJSON } from '@/lib/schema/deck';
+import type { DeckJSON, DeckStory } from '@/lib/schema/deck';
 
 // Pictographs plus the joiners / modifiers that glue multi-codepoint emoji together.
 const EMOJI_RE =
@@ -62,10 +62,35 @@ export function sanitizeDeckForDisplay(deck: DeckJSON): DeckJSON {
         archetype: s(d.archetype),
         badge: s(d.badge),
         bio: s(d.bio),
+        quote: d.quote ? s(d.quote) || undefined : undefined,
+        words: d.words?.map(s).filter(Boolean),
       })),
+      story: sanitizeStory(deck.narrative.story, s, name),
       quotes: deck.narrative.quotes
         .map((q) => ({ ...q, author: name(q.author), text: s(q.text) }))
         .filter((q) => q.text.length > 0),
     },
+  };
+}
+
+function sanitizeStory(
+  story: DeckStory | undefined,
+  s: (t: string) => string,
+  name: (t: string) => string
+): DeckStory | undefined {
+  if (!story) return story;
+  return {
+    captions: story.captions
+      ? (Object.fromEntries(
+          Object.entries(story.captions).map(([k, v]) => [k, v ? s(v) || undefined : undefined])
+        ) as DeckStory['captions'])
+      : undefined,
+    loudestDays: story.loudestDays?.map((d) => ({ ...d, title: s(d.title), summary: s(d.summary) })),
+    mvp: story.mvp ? { name: name(story.mvp.name), headline: s(story.mvp.headline) } : undefined,
+    duoNicknames: story.duoNicknames?.map((d) => ({
+      a: name(d.a),
+      b: name(d.b),
+      nickname: s(d.nickname),
+    })),
   };
 }

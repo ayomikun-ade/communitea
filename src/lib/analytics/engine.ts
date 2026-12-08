@@ -315,6 +315,7 @@ export function computeAnalytics(parseResult: ParseResult): AnalyticsOutput {
     dayOfWeek,
     loudestDay,
     loudestHour,
+    topDays: sortedDays.slice(0, 5).map(([date, list]) => ({ date, count: list.length })),
   };
 
   return {

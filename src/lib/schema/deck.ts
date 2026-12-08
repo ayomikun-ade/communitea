@@ -66,6 +66,10 @@ export const DeckTelemetrySchema = z.object({
     hour: z.string(),
     count: z.number().int().nonnegative(),
   }),
+  /** The five busiest days (optional: decks made before this existed don't have it). */
+  topDays: z
+    .array(z.object({ date: z.string(), count: z.number().int().nonnegative() }))
+    .optional(),
 });
 
 export const LeaderboardEntrySchema = z.object({
@@ -106,6 +110,37 @@ export const RenameEventSchema = z.object({
   to: z.string(),
 });
 
+/** Slides that can carry a one-line AI caption explaining the stat. */
+export const CAPTION_SLIDES = [
+  'volume',
+  'months',
+  'clock',
+  'loudest',
+  'leaderboard',
+  'duos',
+  'emoji',
+  'lore',
+] as const;
+export type CaptionSlide = (typeof CAPTION_SLIDES)[number];
+
+const lenient = <T extends z.ZodTypeAny>(schema: T) => schema.optional().catch(undefined);
+
+export const DeckStorySchema = z.object({
+  captions: lenient(z.object(
+    Object.fromEntries(CAPTION_SLIDES.map((k) => [k, lenient(z.string())])) as Record<
+      CaptionSlide,
+      z.ZodCatch<z.ZodOptional<z.ZodString>>
+    >
+  )),
+  loudestDays: lenient(
+    z
+      .array(z.object({ date: z.string(), title: z.string(), summary: z.string() }))
+      .max(5)
+  ),
+  mvp: lenient(z.object({ name: z.string(), headline: z.string() })),
+  duoNicknames: lenient(z.array(z.object({ a: z.string(), b: z.string(), nickname: z.string() }))),
+});
+
 export const DeckNarrativeSchema = z.object({
   chaosRank: z.string(),
   chaosScore: z.number().min(0).max(100),
@@ -131,6 +166,9 @@ export const DeckNarrativeSchema = z.object({
       archetype: z.string(),
       badge: z.string(),
       bio: z.string(),
+      /** Pro: a signature line they actually sent, and their signature words. */
+      quote: z.string().optional().catch(undefined),
+      words: z.array(z.string()).max(4).optional().catch(undefined),
     })
   ),
   quotes: z.array(
@@ -140,6 +178,11 @@ export const DeckNarrativeSchema = z.object({
       date: z.string().optional(),
     })
   ),
+  /** Pro story layer (AI roast only). Every part is optional and dropped if malformed. */
+  story: z
+    .lazy(() => DeckStorySchema)
+    .optional()
+    .catch(undefined),
 });
 
 export const DeckJSONSchema = z.object({
@@ -165,6 +208,7 @@ export type DeckLexicon = z.infer<typeof DeckLexiconSchema>;
 export type PollSummary = z.infer<typeof PollSummarySchema>;
 export type RenameEvent = z.infer<typeof RenameEventSchema>;
 export type DeckNarrative = z.infer<typeof DeckNarrativeSchema>;
+export type DeckStory = z.infer<typeof DeckStorySchema>;
 export type DeckJSON = z.infer<typeof DeckJSONSchema>;
 
 export interface HighSignalSnippet {
