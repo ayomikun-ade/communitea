@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getPaymentProvider } from '@/lib/payments';
+import { getPaymentProvider, PAYMENTS_UNAVAILABLE, PaymentsNotConfiguredError } from '@/lib/payments';
 import { deckStorage } from '@/lib/storage/local-store';
 import { passStore } from '@/lib/pro/pass-store';
 
@@ -34,7 +34,11 @@ export async function POST(req: Request) {
     }
 
     return NextResponse.json(verification);
-  } catch {
+  } catch (err) {
+    if (err instanceof PaymentsNotConfiguredError) {
+      console.error('[checkout/verify]', err.message);
+      return NextResponse.json(PAYMENTS_UNAVAILABLE, { status: 503 });
+    }
     return NextResponse.json({ error: 'Failed to verify payment' }, { status: 500 });
   }
 }

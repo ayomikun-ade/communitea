@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getPaymentProvider } from '@/lib/payments';
+import { getPaymentProvider, PAYMENTS_UNAVAILABLE, PaymentsNotConfiguredError } from '@/lib/payments';
 import { PRO_PASS_PRICE_KOBO } from '@/lib/payments/types';
 import { passStore } from '@/lib/pro/pass-store';
 
@@ -47,6 +47,10 @@ export async function POST(req: Request) {
 
     return NextResponse.json(result);
   } catch (err) {
+    if (err instanceof PaymentsNotConfiguredError) {
+      console.error('[checkout/initialize]', err.message);
+      return NextResponse.json(PAYMENTS_UNAVAILABLE, { status: 503 });
+    }
     // Logged server-side only; the client just gets a generic message.
     console.error('[checkout/initialize] failed:', err instanceof Error ? err.message : String(err));
     return NextResponse.json({ error: 'Failed to initialize payment' }, { status: 500 });
