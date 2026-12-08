@@ -31,7 +31,9 @@ import {
 } from '@/lib/pro/client';
 import { PosterShareCard } from './PosterShareCard';
 import { StorySlide } from './StorySlide';
-import { storySlides } from './slides';
+import { storySlides, type SlideId } from './slides';
+import { SlideThumb } from '@/components/poster/SlideThumb';
+import { getDemoDeck } from '@/lib/demo/demos';
 
 interface ShareStudioProps {
   deck: DeckJSON;
@@ -512,7 +514,8 @@ export function ShareStudio({
                 </p>
               ) : (
                 <>
-                  <p className="text-sm text-cream/70">One payment, for this group chat:</p>
+                  <ProPreview />
+                  <p className="mt-4 text-sm text-cream/70">One payment, for this group chat:</p>
                   <ul className="mt-2 space-y-1.5 text-sm text-cream">
                     {PRO_FEATURES.map((f) => (
                       <li key={f} className="flex gap-2">
@@ -634,6 +637,48 @@ const PRO_FEATURES = [
   'Shareable link with its own preview card',
   'Story pack: every slide as a PNG for WhatsApp Status',
 ];
+
+const PREVIEW_SLIDES: { id: SlideId; label: string }[] = [
+  { id: 'days', label: 'Loudest days' },
+  { id: 'mvp', label: 'MVP' },
+  { id: 'highlights', label: 'Chaos Files' },
+  { id: 'awardsMore', label: 'Awards night' },
+];
+
+/** The Pro-only slides, blurred: showing what's locked sells better than describing it. */
+function ProPreview() {
+  const demo = useMemo(() => getDemoDeck('the-backchannel'), []);
+  const order = useMemo(() => (demo ? storySlides(demo) : []), [demo]);
+  if (!demo) return null;
+  return (
+    <div>
+      <div className="grid grid-cols-4 gap-2">
+        {PREVIEW_SLIDES.map(({ id, label }) => {
+          const index = order.indexOf(id);
+          if (index < 0) return null;
+          return (
+            <div key={id} className="min-w-0">
+              <div className="relative overflow-hidden rounded-xl">
+                <div style={{ filter: 'blur(3px)' }} className="pointer-events-none select-none">
+                  <SlideThumb deck={demo} slideIndex={index} scale={0.2} />
+                </div>
+                <div className="absolute inset-0 flex items-center justify-center bg-ink/30">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-acid text-ink">
+                    <Lock className="h-3.5 w-3.5" strokeWidth={2.75} />
+                  </span>
+                </div>
+              </div>
+              <p className="mt-1 truncate text-center text-[10px] font-bold text-cream/70">{label}</p>
+            </div>
+          );
+        })}
+      </div>
+      <p className="mt-1.5 text-center text-[10px] text-cream/40">
+        Bonus slides from a demo chat. Yours are written from your messages.
+      </p>
+    </div>
+  );
+}
 
 function ProUnlocked({
   aiStatus,
