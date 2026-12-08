@@ -32,7 +32,8 @@ import {
   type PublishedLink,
 } from '@/lib/pro/client';
 import { PosterShareCard } from './PosterShareCard';
-import { StorySlide, TOTAL_STORY_SLIDES } from './StorySlide';
+import { StorySlide } from './StorySlide';
+import { storySlides } from './slides';
 
 interface ShareStudioProps {
   deck: DeckJSON;
@@ -62,6 +63,7 @@ export function ShareStudio({
   const safeName = deck.meta.groupName.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'communitea';
   // The PNG share card is free for everyone (it's what spreads the app); the story pack is Pro.
   const canStoryPack = !!pass;
+  const slideCount = useMemo(() => storySlides(deck).length, [deck]);
 
   const pngCardRef = useRef<HTMLDivElement>(null);
   const packRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -130,7 +132,7 @@ export function ShareStudio({
     void (async () => {
       try {
         await document.fonts?.ready;
-        for (let i = 0; i < TOTAL_STORY_SLIDES && !cancelled; i++) {
+        for (let i = 0; i < slideCount && !cancelled; i++) {
           const node = packRefs.current[i];
           if (!node) continue;
           await exportNodeToPng(node, `${safeName}-${String(i + 1).padStart(2, '0')}`, 'story');
@@ -143,7 +145,7 @@ export function ShareStudio({
     return () => {
       cancelled = true;
     };
-  }, [exportingPack, safeName]);
+  }, [exportingPack, safeName, slideCount]);
 
   const handlePublish = async () => {
     if (!pass) return;
@@ -232,7 +234,8 @@ export function ShareStudio({
         return;
       }
       const narrative = data.narrative;
-      onUpdateDeck((prev) => ({ ...prev, narrative }));
+      // Marking the source unlocks the bonus "Greatest hits" slide.
+      onUpdateDeck((prev) => ({ ...prev, narrative, meta: { ...prev.meta, narrativeSource: 'ai' } }));
       setAiStatus('done');
     } catch {
       setAiStatus('error');
@@ -342,10 +345,10 @@ export function ShareStudio({
                   disabled={exportingPack}
                   onClick={() => setExportingPack(true)}
                   className={`${BTN_SECONDARY} flex-1`}
-                  title="All 10 slides as 1080×1920 PNGs"
+                  title={`All ${slideCount} slides as 1080×1920 PNGs`}
                 >
                   <Images className="h-4 w-4" />
-                  {exportingPack ? 'Exporting slides…' : 'Story pack (10 PNGs)'}
+                  {exportingPack ? 'Exporting slides…' : `Story pack (${slideCount} PNGs)`}
                 </button>
               ) : (
                 <LockedButton label="Story pack" onClick={scrollToPro} />
@@ -577,7 +580,7 @@ export function ShareStudio({
       {/* Off-screen slides for the story pack export */}
       {exportingPack && (
         <div aria-hidden style={{ position: 'fixed', left: -20000, top: 0 }}>
-          {Array.from({ length: TOTAL_STORY_SLIDES }, (_, i) => (
+          {Array.from({ length: slideCount }, (_, i) => (
             <div
               key={i}
               ref={(el) => {
@@ -599,9 +602,9 @@ export function ShareStudio({
 }
 
 const PRO_FEATURES = [
-  'AI roast: awards, member dossiers and chaos highlights written from your chat',
+  'AI roast: sharper awards and member profiles, plus a bonus "Greatest hits" slide',
   'Shareable link with its own preview card',
-  'Story pack: all 10 slides as PNGs for WhatsApp Status',
+  'Story pack: every slide as a PNG for WhatsApp Status',
 ];
 
 function ProUnlocked({

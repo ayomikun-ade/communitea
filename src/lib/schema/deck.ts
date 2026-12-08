@@ -26,6 +26,8 @@ export const DeckMetaSchema = z.object({
   }),
   theme: DeckThemeSchema,
   roastLevel: RoastLevelSchema,
+  /** 'ai' once a Pro AI roast has replaced the built-in narrative. */
+  narrativeSource: z.enum(['deterministic', 'ai']).optional(),
   generatedAt: z.string(),
 });
 

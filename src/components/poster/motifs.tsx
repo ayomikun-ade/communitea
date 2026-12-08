@@ -1,5 +1,4 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { LogoMark } from '@/components/brand/LogoMark';
 
 /** Shared poster palette + decorative motifs (used by slides, landing and studio). */
 
@@ -15,20 +14,6 @@ export const C = {
 /* ------------------------------------------------------------------ */
 /* Motifs                                                              */
 /* ------------------------------------------------------------------ */
-
-export function StoryBar({ index, tone }: { index: number; tone: 'light' | 'dark' }) {
-  const fg = tone === 'light' ? C.cream : C.ink;
-  return (
-    <div className="relative z-20 flex items-center justify-between" style={{ color: fg }}>
-      <div className="flex items-center gap-2">
-        <LogoMark size={24} />
-        <span className="text-[11px] font-bold">CommuniTea</span>
-        <span className="text-[11px] opacity-60">{String(index + 1).padStart(2, '0')}/10</span>
-      </div>
-      <span className="text-sm font-black tracking-widest opacity-80">•••</span>
-    </div>
-  );
-}
 
 export function TapeBand({
   text,

@@ -19,7 +19,8 @@ import type { DeckJSON, HighSignalSlices } from '@/lib/schema/deck';
 import { chatFingerprint } from '@/lib/pro/fingerprint';
 import { loadPass, savePass, takePendingCheckout, type ProPass } from '@/lib/pro/client';
 import { saveActiveDeck } from '@/lib/store/deck-session';
-import { StorySlide, TOTAL_STORY_SLIDES } from './StorySlide';
+import { StorySlide } from './StorySlide';
+import { storySlides } from './slides';
 import { ShareStudio } from './ShareStudio';
 import { Logo } from '@/components/landing/Header';
 
@@ -52,6 +53,8 @@ export function StoryPlayer({
 
   const synthRef = useRef<CommuniTeaSynth | null>(null);
   const fingerprint = useMemo(() => chatFingerprint(deck.telemetry), [deck.telemetry]);
+  // The AI roast can add a slide, so the count follows the deck.
+  const totalSlides = useMemo(() => storySlides(deck).length, [deck]);
 
   // Pro Pass bought earlier on this device for this chat.
   useEffect(() => {
@@ -115,13 +118,13 @@ export function StoryPlayer({
 
   const goNext = useCallback(() => {
     setSlideIdx((prev) => {
-      if (prev >= TOTAL_STORY_SLIDES - 1) {
+      if (prev >= totalSlides - 1) {
         setShowFinale(true);
         return prev;
       }
       return prev + 1;
     });
-  }, []);
+  }, [totalSlides]);
 
   const goPrev = useCallback(() => {
     if (showFinale) {
@@ -230,8 +233,11 @@ export function StoryPlayer({
         ) : (
           <div className="flex w-full max-w-[500px] flex-col gap-3">
             {/* Segmented Story Progress Bars */}
-            <div className="grid grid-cols-10 gap-1.5">
-              {Array.from({ length: TOTAL_STORY_SLIDES }).map((_, idx) => (
+            <div
+              className="grid gap-1.5"
+              style={{ gridTemplateColumns: `repeat(${totalSlides}, minmax(0, 1fr))` }}
+            >
+              {Array.from({ length: totalSlides }).map((_, idx) => (
                 <button
                   key={idx}
                   type="button"
@@ -275,7 +281,7 @@ export function StoryPlayer({
                   {isPaused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
                 </button>
                 <span className="font-mono-code text-xs text-cream/60">
-                  {slideIdx + 1} / {TOTAL_STORY_SLIDES}
+                  {slideIdx + 1} / {totalSlides}
                 </span>
               </div>
 
@@ -284,7 +290,7 @@ export function StoryPlayer({
                 onClick={goNext}
                 className="inline-flex items-center gap-1 rounded-full bg-acid px-4 py-1.5 text-xs font-black text-ink transition hover:brightness-110"
               >
-                {slideIdx === TOTAL_STORY_SLIDES - 1 ? 'Share' : 'Next'}
+                {slideIdx === totalSlides - 1 ? 'Share' : 'Next'}
                 <ChevronRight className="h-4 w-4" />
               </button>
             </div>
