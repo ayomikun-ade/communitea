@@ -22,7 +22,8 @@ import { chatFingerprint } from '@/lib/pro/fingerprint';
 import { loadPass, savePass, takePendingCheckout, type ProPass } from '@/lib/pro/client';
 import { clearActiveDeck, saveActiveDeck } from '@/lib/store/deck-session';
 import { StorySlide } from './StorySlide';
-import { storySlides } from './slides';
+import { SLIDE_DURATIONS, storySlides } from './slides';
+import { StoryStage } from './StoryStage';
 import { ShareStudio } from './ShareStudio';
 import { Logo } from '@/components/landing/Header';
 
@@ -34,7 +35,6 @@ interface StoryPlayerProps {
   isDemo?: boolean;
 }
 
-const SLIDE_DURATION_MS = 6500;
 const CHECKOUT_PARAMS = ['reference', 'trxref', 'checkout_ref'];
 
 export function StoryPlayer({
@@ -51,13 +51,16 @@ export function StoryPlayer({
   const [isAudioOn, setIsAudioOn] = useState(false);
   const [showFinale, setShowFinale] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [held, setHeld] = useState(false); // press-and-hold on the slide
   const [checkoutNotice, setCheckoutNotice] = useState<string | null>(null);
 
   const router = useRouter();
   const synthRef = useRef<CommuniTeaSynth | null>(null);
   const fingerprint = useMemo(() => chatFingerprint(deck.telemetry), [deck.telemetry]);
-  // The AI roast can add a slide, so the count follows the deck.
-  const totalSlides = useMemo(() => storySlides(deck).length, [deck]);
+  // The AI roast can add a slide, so the list follows the deck.
+  const slides = useMemo(() => storySlides(deck), [deck]);
+  const totalSlides = slides.length;
+  const duration = SLIDE_DURATIONS[slides[Math.min(slideIdx, totalSlides - 1)]];
 
   // Pro Pass bought earlier on this device for this chat.
   useEffect(() => {
@@ -151,12 +154,22 @@ export function StoryPlayer({
     setCheckoutNotice(null);
   };
 
-  // Auto-advance timer
+  // Auto-advance. Pausing (button, hold, editing) keeps the time left on the slide
+  // instead of restarting it, so it stays in step with the progress bar animation.
+  const running = !isPaused && !held && !showFinale && !editing;
+  const remainingRef = useRef(duration);
   useEffect(() => {
-    if (isPaused || showFinale || editing) return;
-    const timer = setTimeout(goNext, SLIDE_DURATION_MS);
-    return () => clearTimeout(timer);
-  }, [slideIdx, isPaused, showFinale, editing, goNext]);
+    remainingRef.current = duration; // new slide: full duration
+  }, [slideIdx, duration, showFinale]);
+  useEffect(() => {
+    if (!running) return;
+    const startedAt = performance.now();
+    const timer = setTimeout(goNext, remainingRef.current);
+    return () => {
+      clearTimeout(timer);
+      remainingRef.current = Math.max(0, remainingRef.current - (performance.now() - startedAt));
+    };
+  }, [running, slideIdx, goNext]);
 
   // Keyboard navigation (not while typing in the edit fields)
   useEffect(() => {
@@ -174,7 +187,11 @@ export function StoryPlayer({
   }, [goNext, goPrev]);
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div
+      className={
+        showFinale ? 'flex min-h-screen flex-col' : 'flex h-[100svh] flex-col overflow-hidden'
+      }
+    >
       {/* Studio Top Bar */}
       <header className="border-b border-cream/10 bg-ink/85 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
@@ -199,6 +216,7 @@ export function StoryPlayer({
             <button
               type="button"
               onClick={toggleAudio}
+              aria-label={isAudioOn ? 'Turn music off' : 'Turn music on'}
               className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-colors ${
                 isAudioOn
                   ? 'border-acid bg-acid/15 text-acid'
@@ -206,26 +224,28 @@ export function StoryPlayer({
               }`}
             >
               {isAudioOn ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-              <span>{isAudioOn ? 'Music on' : 'Music off'}</span>
+              <span className="hidden sm:inline">{isAudioOn ? 'Music on' : 'Music off'}</span>
             </button>
 
             {showFinale ? (
               <button
                 type="button"
                 onClick={replay}
+                aria-label="Replay the story"
                 className="inline-flex items-center gap-1 rounded-full border border-cream/20 px-3 py-1.5 text-xs font-bold text-cream/70 hover:bg-cream/10"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                <span>Replay</span>
+                <span className="hidden sm:inline">Replay</span>
               </button>
             ) : (
               <button
                 type="button"
                 onClick={() => setShowFinale(true)}
+                aria-label="Skip to the share screen"
                 className="inline-flex items-center gap-1 rounded-full border border-cream/20 px-3 py-1.5 text-xs font-bold text-cream/70 hover:bg-cream/10"
               >
                 <FastForward className="h-3.5 w-3.5" />
-                <span>Skip to share</span>
+                <span className="hidden sm:inline">Skip to share</span>
               </button>
             )}
           </div>
@@ -233,7 +253,11 @@ export function StoryPlayer({
       </header>
 
       {/* Main Stage */}
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center px-4 py-6 sm:px-6">
+      <main
+        className={`mx-auto flex w-full max-w-6xl flex-1 flex-col items-center px-4 sm:px-6 ${
+          showFinale ? 'justify-center py-6' : 'min-h-0 py-3'
+        }`}
+      >
         {showFinale ? (
           <div className="w-full space-y-4">
             {checkoutNotice && (
@@ -253,36 +277,52 @@ export function StoryPlayer({
             />
           </div>
         ) : (
-          <div className="flex w-full max-w-[500px] flex-col gap-3">
-            {/* Segmented Story Progress Bars */}
+          <div className="flex h-full w-full max-w-[460px] flex-col gap-3">
+            {/* Segmented progress: past slides full, the current one fills over its duration */}
             <div
-              className="grid gap-1.5"
+              className="grid shrink-0 gap-1.5"
               style={{ gridTemplateColumns: `repeat(${totalSlides}, minmax(0, 1fr))` }}
             >
-              {Array.from({ length: totalSlides }).map((_, idx) => (
+              {slides.map((id, idx) => (
                 <button
-                  key={idx}
+                  key={id}
                   type="button"
                   onClick={() => setSlideIdx(idx)}
                   aria-label={`Go to slide ${idx + 1}`}
                   className="h-1.5 overflow-hidden rounded-full bg-cream/15"
                 >
-                  <div
-                    className={`h-full transition-all duration-300 ${
-                      idx <= slideIdx ? 'w-full bg-acid' : 'w-0'
-                    }`}
-                  />
+                  {idx < slideIdx && <div className="h-full w-full bg-acid" />}
+                  {idx === slideIdx && (
+                    <div
+                      key={`${slideIdx}-${duration}`}
+                      className="h-full bg-acid"
+                      style={{
+                        animation: `story-progress ${duration}ms linear forwards`,
+                        animationPlayState: running ? 'running' : 'paused',
+                      }}
+                    />
+                  )}
                 </button>
               ))}
             </div>
 
-            {/* Story Card */}
-            <div className="relative h-[580px] sm:h-[620px] w-full">
+            {/* The slide: tap / swipe / hold like a story */}
+            <StoryStage onPrev={goPrev} onNext={goNext} onHoldChange={setHeld}>
               <StorySlide deck={deck} slideIndex={slideIdx} />
-            </div>
+            </StoryStage>
+
+            <p
+              className={`shrink-0 text-center text-[10px] font-bold text-cream/45 transition-opacity duration-500 ${
+                slideIdx === 0 ? 'opacity-100' : 'opacity-0'
+              }`}
+              aria-hidden={slideIdx !== 0}
+            >
+              Tap right for next · left to go back · hold to pause
+            </p>
 
             {/* Playback Controls */}
-            <div className="flex items-center justify-between rounded-full border border-cream/10 bg-navy px-2 py-2">
+            {/* On phones the gestures replace these buttons, giving the slide the space back. */}
+            <div className="hidden shrink-0 items-center justify-between rounded-full border border-cream/10 bg-navy px-2 py-2 sm:flex">
               <button
                 type="button"
                 onClick={goPrev}
@@ -303,7 +343,7 @@ export function StoryPlayer({
                   {isPaused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
                 </button>
                 <span className="font-mono-code text-xs text-cream/60">
-                  {slideIdx + 1} / {totalSlides}
+                  {held || isPaused ? 'Paused' : `${slideIdx + 1} / ${totalSlides}`}
                 </span>
               </div>
 
@@ -318,7 +358,7 @@ export function StoryPlayer({
             </div>
 
             {!readOnly && (
-              <div className="flex flex-col items-center gap-2">
+              <div className="flex shrink-0 flex-col items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setEditing((v) => !v)}

@@ -29,9 +29,9 @@ type V = { dark: boolean };
 /* ------------------------------------------------------------------ */
 
 function titleSize(text: string) {
-  if (text.length <= 10) return 'text-[56px] sm:text-[64px]';
-  if (text.length <= 18) return 'text-[44px] sm:text-[52px]';
-  return 'text-[34px] sm:text-[40px]';
+  if (text.length <= 10) return 'text-[56px]';
+  if (text.length <= 18) return 'text-[44px]';
+  return 'text-[34px]';
 }
 
 function CoverSlide({ deck }: { deck: DeckJSON } & V) {
@@ -56,7 +56,7 @@ function CoverSlide({ deck }: { deck: DeckJSON } & V) {
           {meta.groupName}
         </h1>
         <p
-          className="font-poster mt-1 text-[40px] leading-none sm:text-[48px]"
+          className="font-poster mt-1 text-[40px] leading-none"
           style={{ color: C.green }}
         >
           Spilled.
@@ -65,7 +65,7 @@ function CoverSlide({ deck }: { deck: DeckJSON } & V) {
 
       <Starburst
         fill={C.green}
-        className="right-6 top-[15%] z-10 h-32 w-32 sm:h-36 sm:w-36"
+        className="right-6 top-[15%] z-10 h-32 w-32"
         style={{ transform: 'rotate(-10deg)' }}
       >
         <span className="font-poster text-4xl leading-none" style={{ color: C.ink }}>
@@ -101,9 +101,9 @@ function CoverSlide({ deck }: { deck: DeckJSON } & V) {
 }
 
 function numberSize(text: string) {
-  if (text.length <= 5) return 'text-[96px] sm:text-[112px]';
-  if (text.length <= 7) return 'text-[76px] sm:text-[88px]';
-  return 'text-[58px] sm:text-[68px]';
+  if (text.length <= 5) return 'text-[96px]';
+  if (text.length <= 7) return 'text-[76px]';
+  return 'text-[58px]';
 }
 
 function VolumeSlide({ deck, dark }: { deck: DeckJSON } & V) {
@@ -203,7 +203,7 @@ function LeaderboardSlide({ deck, dark }: { deck: DeckJSON } & V) {
 
       <div className="relative z-10 mt-6">
         <h2
-          className="font-poster text-[46px] leading-[0.92] sm:text-[52px]"
+          className="font-poster text-[46px] leading-[0.92]"
           style={{ color: P.text }}
         >
           Who never
@@ -367,7 +367,7 @@ type SP = { deck: DeckJSON; p: Palette };
 function Title({ p, top, bottom }: { p: Palette; top: string; bottom: string }) {
   return (
     <h2
-      className="font-poster relative z-10 mt-6 text-[44px] leading-[0.92] sm:text-[50px]"
+      className="font-poster relative z-10 mt-6 text-[44px] leading-[0.92]"
       style={{ color: p.fg }}
     >
       {top}
@@ -615,7 +615,7 @@ function LoudestSlide({ deck, p }: SP) {
           lost it
         </p>
         <h2
-          className="font-poster mt-3 text-[72px] leading-[0.88] sm:text-[80px]"
+          className="font-poster mt-3 text-[72px] leading-[0.88]"
           style={{ color: p.fg }}
         >
           {d.big}
@@ -1127,7 +1127,7 @@ export function PosterSlide({ deck: rawDeck, slideId, dark = false }: Props) {
   return (
     <OnCobaltContext.Provider value={key === 'cobalt'}>
       <div
-        className={`relative flex h-full w-full flex-col overflow-hidden rounded-2xl p-6 sm:p-7 ${surface.className}`}
+        className={`relative flex h-full w-full flex-col overflow-hidden rounded-2xl p-6 ${surface.className}`}
         style={surface.style}
       >
         {slideId === 'cover' && <CoverSlide deck={deck} dark={dark} />}

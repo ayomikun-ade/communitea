@@ -33,3 +33,22 @@ export function storySlides(deck: DeckJSON): SlideId[] {
     return true;
   });
 }
+
+/** How long each slide stays up before auto-advancing (ms): longer for denser slides. */
+export const SLIDE_DURATIONS: Record<SlideId, number> = {
+  cover: 5000,
+  volume: 6000,
+  months: 7000,
+  clock: 7000,
+  loudest: 8000,
+  leaderboard: 8000,
+  cast: 10000,
+  duos: 7000,
+  emoji: 7000,
+  lore: 9000,
+  highlights: 10000,
+  awards: 10000,
+};
+
+/** The design size every slide is laid out at; the player scales it to fit the screen. */
+export const SLIDE_SIZE = { width: 360, height: 640 };

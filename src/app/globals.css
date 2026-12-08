@@ -69,6 +69,16 @@ body {
   }
 }
 
+/* Story progress: the current segment fills over the slide's duration */
+@keyframes story-progress {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
+  }
+}
+
 .font-mono-code {
   font-family: var(--font-mono);
 }
