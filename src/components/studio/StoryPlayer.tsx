@@ -23,6 +23,7 @@ import type { DeckJSON, HighSignalSlices } from '@/lib/schema/deck';
 import { chatFingerprint } from '@/lib/pro/fingerprint';
 import { loadPass, savePass, takePendingCheckout, type ProPass } from '@/lib/pro/client';
 import { clearActiveDeck, saveActiveDeck } from '@/lib/store/deck-session';
+import { AnimateNumbersContext } from '@/components/poster/CountUp';
 import { StorySlide } from './StorySlide';
 import { SLIDE_DURATIONS, storySlides } from './slides';
 import { StoryStage } from './StoryStage';
@@ -328,7 +329,9 @@ export function StoryPlayer({
 
             {/* The slide: tap / swipe / hold like a story */}
             <StoryStage onPrev={goPrev} onNext={goNext} onHoldChange={setHeld}>
-              <StorySlide deck={deck} slideIndex={slideIdx} />
+              <AnimateNumbersContext.Provider value>
+                <StorySlide deck={deck} slideIndex={slideIdx} />
+              </AnimateNumbersContext.Provider>
             </StoryStage>
 
             <p

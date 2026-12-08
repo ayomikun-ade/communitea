@@ -4,6 +4,7 @@ import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { Send } from 'lucide-react';
 import type { CaptionSlide, DeckJSON } from '@/lib/schema/deck';
 import { AwardIcon } from '@/components/poster/AwardIcon';
+import { CountUp } from '@/components/poster/CountUp';
 import { EmojiArt } from '@/components/poster/EmojiArt';
 import { sanitizeDeckForDisplay } from '@/lib/text/emoji';
 import { C, Orbits, Squiggle, Starburst, TapeBand } from '@/components/poster/motifs';
@@ -66,7 +67,7 @@ function CoverSlide({ deck }: { deck: DeckJSON } & V) {
         style={{ transform: 'rotate(-10deg)' }}
       >
         <span className="font-poster text-4xl leading-none" style={{ color: C.ink }}>
-          {narrative.chaosScore}
+          <CountUp value={narrative.chaosScore} />
         </span>
         <span className="text-[9px] font-black uppercase tracking-widest" style={{ color: C.ink }}>
           chaos / 100
@@ -126,7 +127,7 @@ function VolumeSlide({ deck, dark }: { deck: DeckJSON } & V) {
           className={`font-poster mt-2 leading-[0.9] tracking-tighter ${numberSize(total)}`}
           style={{ color: C.cream }}
         >
-          {total}
+          <CountUp value={telemetry.totalMessages} duration={1400} />
         </h2>
         <p className="font-poster mt-2 text-2xl leading-tight" style={{ color: C.cream }}>
           messages in{' '}
@@ -307,6 +308,7 @@ const LAYOUT: Record<'light' | 'dark', Record<SlideId, SurfaceKey>> = {
     volume: 'cobalt',
     months: 'grid',
     clock: 'navy',
+    week: 'cobalt',
     loudest: 'green',
     days: 'navy',
     leaderboard: 'grid',
@@ -318,12 +320,14 @@ const LAYOUT: Record<'light' | 'dark', Record<SlideId, SurfaceKey>> = {
     highlights: 'cobalt',
     awards: 'green',
     awardsMore: 'navy',
+    receipt: 'cobalt',
   },
   dark: {
     cover: 'ink',
     volume: 'navy',
     months: 'gridDark',
     clock: 'navy',
+    week: 'gridDark',
     loudest: 'ink',
     days: 'navy',
     leaderboard: 'gridDark',
@@ -335,6 +339,7 @@ const LAYOUT: Record<'light' | 'dark', Record<SlideId, SurfaceKey>> = {
     highlights: 'navy',
     awards: 'ink',
     awardsMore: 'navy',
+    receipt: 'cobalt',
   },
 };
 
@@ -535,6 +540,7 @@ function ClockSlide({ deck, p }: SP) {
 
   return (
     <>
+      <Orbits className="-right-24 top-10 h-[250px] w-[250px] opacity-40" />
       <StoryBar tone={p.light ? 'dark' : 'light'} />
       <Title p={p} top="When the" bottom="tea spills" />
 
@@ -608,7 +614,7 @@ function ClockSlide({ deck, p }: SP) {
 
       <div className="relative z-10 flex items-end gap-3">
         <Tag bg={p.hi} fg={p.hiFg} rotate={-2} className="text-3xl">
-          {nightPct}%
+          <CountUp value={nightPct} suffix="%" />
         </Tag>
         <p className="pb-1 text-xs font-bold leading-snug" style={{ color: p.fg }}>
           of messages sent between
@@ -651,7 +657,7 @@ function LoudestSlide({ deck, p }: SP) {
         )}
         <p className="font-poster mt-3 text-xl" style={{ color: p.fg }}>
           <Tag bg={p.tagBg} fg={p.tagFg} className="text-xl normal-case">
-            {loudestDay.count.toLocaleString()}
+            <CountUp value={loudestDay.count} />
           </Tag>{' '}
           messages in 24h
         </p>
@@ -788,10 +794,17 @@ function LexiconSlide({ deck, p }: SP) {
 
       {topEmoji && (
         <div className="relative z-10 mt-5 flex items-center gap-4">
-          <EmojiArt char={topEmoji.emoji} size={92} className="-rotate-6 drop-shadow-xl" />
+          <span className="relative shrink-0">
+            <Starburst
+              fill={p.light ? C.green : C.cobalt}
+              className="-inset-5"
+              style={{ transform: 'rotate(-8deg)' }}
+            />
+            <EmojiArt char={topEmoji.emoji} size={92} className="relative -rotate-6 drop-shadow-xl" />
+          </span>
           <div>
             <Tag bg={p.hi} fg={p.hiFg} rotate={-3} className="text-2xl normal-case">
-              ×{topEmoji.count.toLocaleString()}
+              ×<CountUp value={topEmoji.count} />
             </Tag>
             <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
               {emojis.map((e) => (
@@ -1134,12 +1147,18 @@ function PCaption({ p, text, className }: { p: Palette; text: string; className?
 function DaysSlide({ deck, p }: SP) {
   const counts = new Map((deck.telemetry.topDays ?? []).map((d) => [d.date, d.count]));
   const days = (deck.narrative.story?.loudestDays ?? []).slice(0, 5);
+  const total = days.reduce((sum, d) => sum + (counts.get(d.date) ?? 0), 0);
   return (
     <>
+      <Starburst
+        fill={p.light ? C.green : C.cobalt}
+        className="-right-10 -top-10 h-36 w-36 opacity-90"
+        style={{ transform: 'rotate(14deg)' }}
+      />
       <StoryBar tone={p.light ? 'dark' : 'light'} />
       <Title p={p} top="The loudest" bottom="days" />
 
-      <ol className="relative z-10 my-auto space-y-3 pt-3">
+      <ol className="relative z-10 my-auto space-y-2.5 pt-3">
         {days.map((d, i) => {
           const date = splitDate(d.date);
           const count = counts.get(d.date);
@@ -1179,6 +1198,15 @@ function DaysSlide({ deck, p }: SP) {
           );
         })}
       </ol>
+
+      <div className="h-12 shrink-0" />
+      <TapeBand
+        text={`${days.length} DAYS • ${total.toLocaleString()} MESSAGES • NOBODY SLEPT •`}
+        bg={p.light ? C.ink : C.green}
+        fg={p.light ? C.green : C.ink}
+        rotate={-4}
+        top="92.5%"
+      />
     </>
   );
 }
@@ -1203,7 +1231,7 @@ function MvpSlide({ deck, p }: SP) {
         style={{ transform: 'rotate(10deg)' }}
       >
         <span className="font-poster text-2xl leading-none" style={{ color: C.ink }}>
-          {Math.round(member.pct)}%
+          <CountUp value={Math.round(member.pct)} suffix="%" />
         </span>
         <span className="text-[7px] font-black uppercase tracking-wider" style={{ color: C.ink }}>
           of the chat
@@ -1256,6 +1284,17 @@ function ChaosFilesSlide({ deck, p }: SP) {
   const [open, setOpen] = useState<number | null>(null);
   return (
     <>
+      <span
+        aria-hidden
+        className="font-poster pointer-events-none absolute -right-6 top-24 rounded-xl border-[5px] px-3 py-1 text-[44px] leading-none"
+        style={{
+          borderColor: p.light ? `${C.ink}26` : `${C.cream}26`,
+          color: p.light ? `${C.ink}26` : `${C.cream}26`,
+          transform: 'rotate(-14deg)',
+        }}
+      >
+        TOP SECRET
+      </span>
       <StoryBar tone={p.light ? 'dark' : 'light'} />
       <Title p={p} top="The chaos" bottom="files" />
       <p
@@ -1317,6 +1356,15 @@ function ChaosFilesSlide({ deck, p }: SP) {
           );
         })}
       </ol>
+
+      <div className="h-12 shrink-0" />
+      <TapeBand
+        text="CLASSIFIED • DO NOT FORWARD • CLASSIFIED • SCREENSHOTS WILL BE PROSECUTED •"
+        bg={p.light ? C.ink : C.cream}
+        fg={p.light ? C.cream : C.ink}
+        rotate={4}
+        top="89%"
+      />
     </>
   );
 }
@@ -1382,6 +1430,222 @@ function AwardsSlide({ deck, p, more = false }: SP & { more?: boolean }) {
   );
 }
 
+
+const WEEKDAYS: Record<string, string> = {
+  Mon: 'Monday',
+  Tue: 'Tuesday',
+  Wed: 'Wednesday',
+  Thu: 'Thursday',
+  Fri: 'Friday',
+  Sat: 'Saturday',
+  Sun: 'Sunday',
+};
+const WEEK_ORDER = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/** "9 days" / "14 hours": how long the chat went quiet. */
+function silenceLength(hours: number): { value: number; unit: string } {
+  if (hours >= 48) {
+    const days = Math.round(hours / 24);
+    return { value: days, unit: days === 1 ? 'day' : 'days' };
+  }
+  const h = Math.max(1, Math.round(hours));
+  return { value: h, unit: h === 1 ? 'hour' : 'hours' };
+}
+
+function WeekSlide({ deck, p }: SP) {
+  const { dayOfWeek, longestSilence } = deck.telemetry;
+  const byDay = new Map(dayOfWeek.map((d) => [d.day, d.count]));
+  const week = WEEK_ORDER.map((day) => ({ day, count: byDay.get(day) ?? 0 }));
+  const max = Math.max(1, ...week.map((d) => d.count));
+  const busiest = week.reduce((a, b) => (b.count > a.count ? b : a), week[0]);
+  const quietest = week.reduce((a, b) => (b.count < a.count ? b : a), week[0]);
+  const silence = longestSilence && longestSilence.hours >= 1 ? longestSilence : undefined;
+  const gap = silence ? silenceLength(silence.hours) : null;
+
+  return (
+    <>
+      <Orbits className="-left-32 -top-10 h-[280px] w-[280px] opacity-30" />
+      <StoryBar tone={p.light ? 'dark' : 'light'} />
+      <Title p={p} top="The weekly" bottom="rhythm" />
+
+      <Starburst
+        fill={C.green}
+        className="right-3 top-[17%] z-10 h-24 w-24"
+        style={{ transform: 'rotate(-9deg)' }}
+      >
+        <span className="font-poster text-lg leading-none" style={{ color: C.ink }}>
+          {busiest.day.toUpperCase()}
+        </span>
+        <span className="text-[7px] font-black uppercase tracking-wider" style={{ color: C.ink }}>
+          busiest day
+        </span>
+      </Starburst>
+
+      <div className="relative z-10 mt-8 flex h-[170px] items-stretch gap-2">
+        {week.map((d) => {
+          const top = d.day === busiest.day;
+          return (
+            <div key={d.day} className="flex flex-1 flex-col items-center gap-1.5">
+              <div className="flex w-full flex-1 items-end">
+                <div
+                  className="w-full rounded-full"
+                  style={{
+                    height: `${Math.max(8, Math.round((d.count / max) * 100))}%`,
+                    background: top ? C.green : p.fg,
+                    opacity: top ? 1 : 0.8,
+                  }}
+                />
+              </div>
+              <span
+                className="font-mono-code text-[10px] font-bold uppercase"
+                style={{ color: top ? p.fg : p.muted }}
+              >
+                {d.day.slice(0, 2)}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      <p className="relative z-10 mt-3 text-xs font-bold leading-snug" style={{ color: p.fg }}>
+        {WEEKDAYS[busiest.day]}s go off. {WEEKDAYS[quietest.day]}s are for recovery.
+      </p>
+
+      {silence && gap ? (
+        <div
+          className="relative z-10 mt-auto rounded-2xl px-4 py-3"
+          style={{ background: p.light ? `${C.ink}12` : `${C.cream}17` }}
+        >
+          <p
+            className="text-[9px] font-black uppercase tracking-[0.2em]"
+            style={{ color: p.light ? C.cobalt : C.green }}
+          >
+            The longest silence
+          </p>
+          <p className="font-poster mt-1 text-[40px] leading-none" style={{ color: p.fg }}>
+            <CountUp value={gap.value} />{' '}
+            <span className="text-xl">{gap.unit}</span>
+          </p>
+          <p className="mt-1.5 text-[11px] font-bold leading-snug" style={{ color: p.muted }}>
+            {splitDate(silence.from).big} → {splitDate(silence.to).big}. Broken by{' '}
+            <span style={{ color: p.fg }}>{silence.brokenBy}</span>.
+          </p>
+        </div>
+      ) : (
+        <div className="mt-auto" />
+      )}
+    </>
+  );
+}
+
+/** Deterministic barcode stripes, so the same chat always prints the same receipt. */
+function barcode(seed: string): number[] {
+  let h = 2166136261;
+  const bars: number[] = [];
+  for (let i = 0; i < 46; i++) {
+    h ^= seed.charCodeAt(i % Math.max(1, seed.length)) + i;
+    h = Math.imul(h, 16777619) >>> 0;
+    bars.push(1 + (h % 3));
+  }
+  return bars;
+}
+
+/** Zig-zag torn edge for the receipt paper (top and bottom). */
+function zigzag(teeth: number, depth: number): string {
+  const top: string[] = [];
+  const bottom: string[] = [];
+  for (let i = 0; i <= teeth; i++) {
+    const x = (i / teeth) * 100;
+    top.push(`${x.toFixed(2)}% ${i % 2 ? depth : 0}px`);
+    bottom.push(`${(100 - x).toFixed(2)}% calc(100% - ${i % 2 ? depth : 0}px)`);
+  }
+  return `polygon(${[...top, ...bottom].join(', ')})`;
+}
+
+function ReceiptSlide({ deck }: { deck: DeckJSON }) {
+  const { meta, telemetry, leaderboard, narrative, lexicon } = deck;
+  const busiest = [...telemetry.dayOfWeek].sort((a, b) => b.count - a.count)[0];
+  const peakHour = telemetry.hourly.indexOf(Math.max(...telemetry.hourly));
+  const silence = telemetry.longestSilence;
+  const gap = silence && silence.hours >= 1 ? silenceLength(silence.hours) : null;
+  const n = (v: number) => v.toLocaleString();
+
+  const lines: [string, string][] = [
+    ['MESSAGES', n(telemetry.totalMessages)],
+    ['MEDIA + STICKERS', n(telemetry.totalMedia)],
+    ['DELETED (SUS)', n(telemetry.deletedCount)],
+    ['ACTIVE DAYS', n(telemetry.activeDays)],
+    ['BUSIEST DAY', (WEEKDAYS[busiest?.day ?? ''] ?? '-').toUpperCase()],
+    ['PEAK HOUR', `${String(peakHour).padStart(2, '0')}:00`],
+    ['TOP TALKER', (leaderboard[0]?.name ?? '-').toUpperCase()],
+    ['TOP WORD', (lexicon.topWords[0]?.word ?? '-').toUpperCase()],
+  ];
+  if (gap) lines.push(['LONGEST SILENCE', `${gap.value} ${gap.unit}`.toUpperCase()]);
+
+  const ink = C.ink;
+  const dashed = { borderTop: `1.5px dashed ${ink}59` };
+
+  return (
+    <>
+      <Orbits className="-left-32 top-1/3 h-[340px] w-[340px] opacity-40" />
+      <StoryBar tone="light" />
+      <div
+        className="font-mono-code relative z-10 mx-auto mt-4 w-full max-w-[290px] rotate-[-1.5deg] px-5 pb-6 pt-6 text-[11px] font-bold shadow-2xl"
+        style={{ background: C.cream, color: ink, clipPath: zigzag(36, 6) }}
+      >
+        <p className="font-poster text-center text-lg leading-none">COMMUNITEA</p>
+        <p className="mt-1 text-center text-[9px] tracking-widest opacity-60">
+          GROUP CHAT RECEIPT
+        </p>
+        <p className="mt-2 truncate text-center text-[10px] uppercase">{meta.groupName}</p>
+        <p className="text-center text-[9px] opacity-60">
+          {meta.dateRange.start} → {meta.dateRange.end}
+        </p>
+
+        <div className="mt-3 space-y-[3px] pt-2.5" style={dashed}>
+          {lines.map(([label, value]) => (
+            <div key={label} className="flex items-baseline gap-1">
+              <span className="shrink-0">{label}</span>
+              <span className="min-w-0 flex-1 overflow-hidden whitespace-nowrap opacity-30">
+                ................................................
+              </span>
+              <span className="max-w-[45%] shrink-0 truncate text-right">{value}</span>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-3 flex items-baseline justify-between pt-2.5" style={dashed}>
+          <span className="font-poster text-base">CHAOS TOTAL</span>
+          <span className="font-poster text-2xl">
+            <CountUp value={narrative.chaosScore} />
+            <span className="text-xs">/100</span>
+          </span>
+        </div>
+        <p className="mt-1 truncate text-right text-[10px] uppercase" style={{ color: C.cobalt }}>
+          {narrative.chaosRank}
+        </p>
+
+        <div className="mt-3 flex h-10 items-stretch justify-center gap-[2px] pt-2.5" style={dashed}>
+          {barcode(`${meta.groupName}|${telemetry.totalMessages}`).map((w, i) => (
+            <span key={i} style={{ width: w, background: i % 2 ? 'transparent' : ink }} />
+          ))}
+        </div>
+        <p className="mt-2 text-center text-[10px] tracking-widest">THANK YOU FOR SPILLING</p>
+        <p className="text-center text-[9px] opacity-60">NO REFUNDS ON WHAT WAS SAID</p>
+      </div>
+
+      <div className="relative z-10 mt-auto flex items-center justify-between gap-3 pt-3">
+        <span
+          className="rounded-full border px-4 py-1.5 text-[11px] font-bold"
+          style={{ borderColor: C.cream, color: C.cream }}
+        >
+          Share the receipts →
+        </span>
+        <Send className="h-5 w-5" style={{ color: C.cream }} aria-hidden />
+      </div>
+    </>
+  );
+}
+
 /* ------------------------------------------------------------------ */
 
 export function PosterSlide({ deck: rawDeck, slideId, dark = false }: Props) {
@@ -1400,6 +1664,7 @@ export function PosterSlide({ deck: rawDeck, slideId, dark = false }: Props) {
         {slideId === 'volume' && <VolumeSlide deck={deck} dark={dark} />}
         {slideId === 'months' && <MonthsSlide deck={deck} p={p} />}
         {slideId === 'clock' && <ClockSlide deck={deck} p={p} />}
+        {slideId === 'week' && <WeekSlide deck={deck} p={p} />}
         {slideId === 'loudest' && <LoudestSlide deck={deck} p={p} />}
         {slideId === 'leaderboard' && <LeaderboardSlide deck={deck} dark={dark} />}
         {slideId === 'cast' && <CastSlide deck={deck} p={p} />}
@@ -1411,6 +1676,7 @@ export function PosterSlide({ deck: rawDeck, slideId, dark = false }: Props) {
         {slideId === 'highlights' && <ChaosFilesSlide deck={deck} p={p} />}
         {slideId === 'awards' && <AwardsSlide deck={deck} p={p} />}
         {slideId === 'awardsMore' && <AwardsSlide deck={deck} p={p} more />}
+        {slideId === 'receipt' && <ReceiptSlide deck={deck} />}
       </div>
     </OnCobaltContext.Provider>
   );

@@ -6,6 +6,7 @@ export const ALL_SLIDES = [
   'volume',
   'months',
   'clock',
+  'week',
   'loudest',
   'days',
   'leaderboard',
@@ -17,6 +18,7 @@ export const ALL_SLIDES = [
   'highlights',
   'awards',
   'awardsMore',
+  'receipt',
 ] as const;
 
 export type SlideId = (typeof ALL_SLIDES)[number];
@@ -57,6 +59,7 @@ export const SLIDE_DURATIONS: Record<SlideId, number> = {
   volume: 6000,
   months: 7000,
   clock: 7000,
+  week: 7000,
   loudest: 8000,
   days: 11000,
   leaderboard: 8000,
@@ -68,6 +71,7 @@ export const SLIDE_DURATIONS: Record<SlideId, number> = {
   highlights: 16000,
   awards: 10000,
   awardsMore: 10000,
+  receipt: 9000,
 };
 
 /** The design size every slide is laid out at; the player scales it to fit the screen. */
