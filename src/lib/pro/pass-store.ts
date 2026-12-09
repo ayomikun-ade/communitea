@@ -1,6 +1,7 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { db, hasDatabase, iso } from '@/lib/db';
+import { MAX_ROASTS } from './limits';
 
 /**
  * Server-side record of Pro Pass purchases.
@@ -21,8 +22,7 @@ export interface ProPassRecord {
   roasts?: number;
 }
 
-/** AI roasts included with one Pro Pass. Re-rolls are allowed, but not without limit. */
-export const MAX_ROASTS = 5;
+export { MAX_ROASTS };
 
 export type ClaimResult = 'ok' | 'not_found' | 'not_paid' | 'other_chat';
 

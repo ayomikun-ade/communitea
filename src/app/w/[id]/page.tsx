@@ -4,6 +4,7 @@ import { getDemoDeck } from '@/lib/demo/demos';
 import { deckStorage } from '@/lib/storage';
 import type { DeckJSON } from '@/lib/schema/deck';
 import { StoryPlayer } from '@/components/studio/StoryPlayer';
+import { BuiltBy } from '@/components/brand/SiteFooter';
 
 async function resolveHostedDeck(id: string): Promise<{ deck: DeckJSON; proUnlocked: boolean } | null> {
   const demo = getDemoDeck(id);
@@ -58,18 +59,23 @@ export default async function HostedDeckPage({
   if (!resolved) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center px-4 text-center">
-        <div className="glass-panel max-w-md rounded-3xl p-8">
-          <h1 className="font-display text-2xl font-bold text-white">Deck Expired or Not Found</h1>
-          <p className="mt-2 text-sm text-zinc-400">
-            This hosted link may have expired or been deleted by its creator.
+        <div className="max-w-md rounded-3xl border border-cream/10 bg-navy p-8">
+          <h1 className="font-poster text-3xl leading-[0.95] text-cream">
+            This tea
+            <br />
+            <span className="text-acid">has gone cold</span>
+          </h1>
+          <p className="mt-3 text-sm text-cream/60">
+            The link has expired or was deleted by the person who published it.
           </p>
           <Link
             href="/"
-            className="mt-6 inline-block rounded-xl bg-[#25D366] px-5 py-2.5 text-sm font-bold text-zinc-950"
+            className="mt-6 inline-block rounded-full bg-acid px-5 py-2.5 text-sm font-black text-ink"
           >
-            Make Your Own
+            Make your own
           </Link>
         </div>
+        <BuiltBy className="mt-6 text-xs" />
       </div>
     );
   }
