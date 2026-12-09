@@ -29,6 +29,8 @@ import { SLIDE_DURATIONS, storySlides } from './slides';
 import { StoryStage } from './StoryStage';
 import { ShareStudio } from './ShareStudio';
 import { Logo } from '@/components/landing/Header';
+import { SiteFooter } from '@/components/brand/SiteFooter';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 
 interface StoryPlayerProps {
   initialDeck: DeckJSON;
@@ -56,6 +58,7 @@ export function StoryPlayer({
   const [editing, setEditing] = useState(false);
   const [held, setHeld] = useState(false); // press-and-hold on the slide
   const [checkoutNotice, setCheckoutNotice] = useState<string | null>(null);
+  const [confirmForget, setConfirmForget] = useState(false);
 
   const router = useRouter();
   const synthRef = useRef<CommuniTeaSynth | null>(null);
@@ -152,7 +155,6 @@ export function StoryPlayer({
     }));
 
   const forgetChat = () => {
-    if (!window.confirm('Remove this chat from this device? You can upload it again any time.')) return;
     synthRef.current?.stop();
     clearActiveDeck();
     router.push('/');
@@ -167,7 +169,7 @@ export function StoryPlayer({
 
   // Auto-advance. Pausing (button, hold, editing) keeps the time left on the slide
   // instead of restarting it, so it stays in step with the progress bar animation.
-  const running = !isPaused && !held && !showFinale && !editing;
+  const running = !isPaused && !held && !showFinale && !editing && !confirmForget;
   const remainingRef = useRef(duration);
   useEffect(() => {
     remainingRef.current = duration; // new slide: full duration
@@ -215,7 +217,7 @@ export function StoryPlayer({
             {!readOnly && !isDemo && (
               <button
                 type="button"
-                onClick={forgetChat}
+                onClick={() => setConfirmForget(true)}
                 aria-label="Forget this chat"
                 title="Remove this chat from this device"
                 className="inline-flex items-center gap-1 rounded-full border border-cream/20 px-3 py-1.5 text-xs font-bold text-cream/70 hover:border-rose-400/50 hover:text-rose-200"
@@ -422,6 +424,17 @@ export function StoryPlayer({
           </div>
         )}
       </main>
+      {showFinale && <SiteFooter />}
+
+      <ConfirmDialog
+        open={confirmForget}
+        title="Forget this chat?"
+        body="This removes the story and its message sample from this device. Your Pro Pass stays, and you can upload the chat again any time."
+        confirmLabel="Forget chat"
+        danger
+        onConfirm={forgetChat}
+        onCancel={() => setConfirmForget(false)}
+      />
     </div>
   );
 }

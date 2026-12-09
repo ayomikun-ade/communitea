@@ -30,6 +30,7 @@ import {
   type PublishedLink,
 } from '@/lib/pro/client';
 import { PosterShareCard } from './PosterShareCard';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { StorySlide } from './StorySlide';
 import { storySlides, type SlideId } from './slides';
 import { SlideThumb } from '@/components/poster/SlideThumb';
@@ -78,6 +79,8 @@ export function ShareStudio({
   const [published, setPublished] = useState<PublishedLink | null>(null);
   const [publishError, setPublishError] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const [aiStatus, setAiStatus] = useState<AiStatus>('idle');
   const [roastsLeft, setRoastsLeft] = useState<number | null>(null);
@@ -172,13 +175,24 @@ export function ShareStudio({
 
   const handleDeletePublished = async () => {
     if (!published) return;
-    const res = await fetch(
-      `/api/decks/${published.id}?token=${encodeURIComponent(published.deleteToken)}`,
-      { method: 'DELETE' }
-    );
-    if (res.ok || res.status === 404) {
-      savePublishedLink(fingerprint, null);
-      setPublished(null);
+    setDeleting(true);
+    setPublishError(null);
+    try {
+      const res = await fetch(
+        `/api/decks/${published.id}?token=${encodeURIComponent(published.deleteToken)}`,
+        { method: 'DELETE' }
+      );
+      if (res.ok || res.status === 404) {
+        savePublishedLink(fingerprint, null);
+        setPublished(null);
+      } else {
+        setPublishError("Couldn't delete the link. Please try again.");
+      }
+    } catch {
+      setPublishError("Couldn't delete the link. Check your connection and try again.");
+    } finally {
+      setDeleting(false);
+      setConfirmDelete(false);
     }
   };
 
@@ -438,7 +452,7 @@ export function ShareStudio({
                     </button>
                     <button
                       type="button"
-                      onClick={() => void handleDeletePublished()}
+                      onClick={() => setConfirmDelete(true)}
                       className="inline-flex items-center gap-1 rounded-full border border-rose-400/40 px-3.5 py-2 text-xs font-bold text-rose-200 hover:bg-rose-500/15"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -451,6 +465,17 @@ export function ShareStudio({
                       : 'Never expires.'}{' '}
                     You can delete it any time from this device.
                   </p>
+                  {publishError && <p className="text-[11px] text-rose-200">{publishError}</p>}
+                  <ConfirmDialog
+                    open={confirmDelete}
+                    title="Delete this link?"
+                    body="Anyone who has it will see “This tea has gone cold” instead. This can't be undone, but you can publish a new link afterwards."
+                    confirmLabel={deleting ? 'Deleting…' : 'Delete link'}
+                    danger
+                    busy={deleting}
+                    onConfirm={() => void handleDeletePublished()}
+                    onCancel={() => setConfirmDelete(false)}
+                  />
                 </div>
               ) : pass ? (
                 <>
@@ -539,7 +564,16 @@ export function ShareStudio({
                       Gemini or OpenAI) to write the awards and highlights.{' '}
                       <strong className="text-cream">Shareable link:</strong> the finished deck,
                       including names and quoted messages, is stored on CommuniTea&apos;s servers until
-                      the link expires or I delete it. My raw chat file is never uploaded.
+                      the link expires or I delete it. My raw chat file is never uploaded. I agree to
+                      the{' '}
+                      <a href="/terms" target="_blank" className="font-bold text-acid hover:underline">
+                        terms and refund policy
+                      </a>{' '}
+                      and{' '}
+                      <a href="/privacy" target="_blank" className="font-bold text-acid hover:underline">
+                        privacy policy
+                      </a>
+                      .
                     </span>
                   </label>
 
