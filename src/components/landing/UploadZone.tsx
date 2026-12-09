@@ -8,6 +8,18 @@ import type { DateOrder } from '@/lib/parsers/types';
 import type { RoastLevel } from '@/lib/schema/deck';
 import { saveActiveDeck } from '@/lib/store/deck-session';
 import { ChatFileError, readChatFile, type ChatFile } from '@/lib/parsers/chat-file';
+import {
+  BrewingLoader,
+  BUBBLES_MS,
+  pickBubbles,
+  READY_MS,
+  type BrewPhase,
+  type Bubble,
+} from './BrewingLoader';
+
+/** Shortest time the brewing cup stays up, so a fast parse doesn't just flash it. */
+const MIN_BREW_MS = 900;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** How the story talks about the group. Stored as the existing roast levels. */
 const TONE_OPTIONS: { value: RoastLevel; label: string; hint: string }[] = [
@@ -29,6 +41,30 @@ export function UploadZone() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [showGuide, setShowGuide] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
+  const [brew, setBrew] = useState<BrewPhase | null>(null);
+  const [bubbles, setBubbles] = useState<Bubble[]>([]);
+  const brewStartRef = useRef(0);
+
+  /** Pour a few of the chat's messages into the cup, then open the story. */
+  const finish = async (result: BuildDeckResult) => {
+    saveActiveDeck(result);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      router.push('/studio');
+      return;
+    }
+    if (!brewStartRef.current) brewStartRef.current = performance.now();
+    setBrew('brewing');
+    await sleep(Math.max(0, MIN_BREW_MS - (performance.now() - brewStartRef.current)));
+    const picked = pickBubbles(result.slices.stratifiedSamples);
+    if (picked.length > 0) {
+      setBubbles(picked);
+      setBrew('bubbles');
+      await sleep(BUBBLES_MS);
+    }
+    setBrew('ready');
+    await sleep(READY_MS);
+    router.push('/studio');
+  };
 
   // If date order was ambiguous, let user confirm or continue immediately
   const [pendingAmbiguous, setPendingAmbiguous] = useState<{
@@ -44,6 +80,8 @@ export function UploadZone() {
   ) => {
     setErrorMsg(null);
     setStatus('parsing');
+    brewStartRef.current = performance.now();
+    setBrew('brewing');
 
     const runOnMainThread = (): Promise<BuildDeckResult> =>
       Promise.resolve(
@@ -95,6 +133,7 @@ export function UploadZone() {
       }
 
       if (result.deck.telemetry.totalMessages === 0) {
+        setBrew(null);
         setStatus('error');
         setErrorMsg(
           'No WhatsApp messages were detected in this file. Export the chat again and choose "Without Media".'
@@ -103,14 +142,16 @@ export function UploadZone() {
       }
 
       if (result.parseMeta.dateOrderAmbiguous && overrideDateOrder === 'auto') {
+        setBrew(null);
+        brewStartRef.current = 0;
         setStatus('idle');
         setPendingAmbiguous({ text, fileName, result });
         return;
       }
 
-      saveActiveDeck(result);
-      router.push('/studio');
+      await finish(result);
     } catch (err) {
+      setBrew(null);
       setStatus('error');
       setErrorMsg(err instanceof Error ? err.message : 'Something went wrong while parsing.');
     }
@@ -320,8 +361,9 @@ export function UploadZone() {
                 <button
                   type="button"
                   onClick={() => {
-                    saveActiveDeck(pendingAmbiguous.result);
-                    router.push('/studio');
+                    const { result } = pendingAmbiguous;
+                    setPendingAmbiguous(null);
+                    void finish(result);
                   }}
                   className="rounded-full bg-acid px-3.5 py-1.5 text-xs font-black text-ink"
                 >
@@ -342,6 +384,10 @@ export function UploadZone() {
             </div>
           </div>
         </div>
+      )}
+
+      {brew && (
+        <BrewingLoader phase={brew} status={statusLabel ?? 'Pouring…'} bubbles={bubbles} />
       )}
 
       {/* Error */}
