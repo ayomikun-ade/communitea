@@ -1,4 +1,5 @@
-import { Header, Logo } from '@/components/landing/Header';
+import { Header } from '@/components/landing/Header';
+import { SiteFooter } from '@/components/brand/SiteFooter';
 import { UploadZone } from '@/components/landing/UploadZone';
 import { DemoShowcase } from '@/components/landing/DemoShowcase';
 import { C, Orbits, Starburst, TapeBand } from '@/components/poster/motifs';
@@ -19,7 +20,7 @@ const STEPS = [
   },
   {
     n: '03',
-    title: 'Ten slides, ready to share',
+    title: 'A story, ready to share',
     desc: 'Watch the story with its own soundtrack, then grab a PNG card and a WhatsApp summary for free. Pro adds an AI roast, a shareable link and the full story pack.',
   },
 ];
@@ -43,8 +44,8 @@ function HeroDeck() {
         className="-bottom-2 left-6 z-10 h-28 w-28"
         style={{ transform: 'rotate(-12deg)' }}
       >
-        <span className="font-poster text-3xl leading-none text-ink">10</span>
-        <span className="text-[9px] font-black uppercase tracking-widest text-ink">slides</span>
+        <span className="font-poster text-xl leading-none text-ink">Your</span>
+        <span className="text-[9px] font-black uppercase tracking-widest text-ink">story</span>
       </Starburst>
     </div>
   );
@@ -60,24 +61,19 @@ export default function HomePage() {
         <section className="relative overflow-hidden">
           <Orbits className="-left-40 -top-24 h-[520px] w-[520px] opacity-25" />
 
-          <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-12 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:pt-16">
+          <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-8 sm:px-6 sm:pt-12 lg:grid-cols-[1.1fr_0.9fr] lg:pt-16">
             <div>
-              <span className="inline-flex items-center rounded-full border border-cream/20 px-3.5 py-1 text-xs font-bold uppercase tracking-widest text-peri">
-                WhatsApp group chat recap • no login
-              </span>
-
-              <h1 className="font-poster mt-5 text-[52px] leading-[0.92] text-cream sm:text-[76px]">
+              <h1 className="font-poster text-[52px] leading-[0.92] text-cream sm:text-[76px]">
                 Your group chat,
                 <br />
-                <span className="text-acid">Spilled.</span>
+                <span className="text-acid">recapped.</span>
               </h1>
 
-              <p className="mt-5 max-w-xl text-base leading-relaxed text-cream/70 sm:text-lg">
-                Drop your WhatsApp export and turn months of receipts, roasts and 3AM meltdowns into a
-                ten-slide story your group will actually open.
+              <p className="mt-4 max-w-md text-base leading-relaxed text-cream/70 sm:text-lg">
+                Drop your WhatsApp export and get a story your group will want to share.
               </p>
 
-              <div className="mt-8">
+              <div className="mt-7">
                 <UploadZone />
               </div>
             </div>
@@ -129,12 +125,7 @@ export default function HomePage() {
         </section>
       </main>
 
-      <footer className="border-t border-cream/10">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 py-6 sm:flex-row sm:px-6">
-          <Logo size="sm" />
-          <p className="text-xs text-cream/50">Built for group chats that deserve an annual audit.</p>
-        </div>
-      </footer>
+      <SiteFooter tagline="For group chats that deserve an annual audit." />
     </div>
   );
 }

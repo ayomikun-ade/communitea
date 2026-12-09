@@ -2,17 +2,18 @@
 
 import { useState, useRef, type DragEvent, type ChangeEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertTriangle, Check, ChevronDown, FileText, Lock, Upload } from '@/components/ui/icons';
+import { AlertTriangle, ChevronDown, Lock, Upload } from '@/components/ui/icons';
 import { buildDeckFromWhatsAppText, type BuildDeckResult } from '@/lib/pipeline/build-deck';
 import type { DateOrder } from '@/lib/parsers/types';
 import type { RoastLevel } from '@/lib/schema/deck';
 import { saveActiveDeck } from '@/lib/store/deck-session';
 import { ChatFileError, readChatFile, type ChatFile } from '@/lib/parsers/chat-file';
 
-const ROAST_OPTIONS: { value: RoastLevel; label: string; hint: string }[] = [
-  { value: 'wholesome', label: 'Wholesome', hint: 'Warm & celebratory' },
-  { value: 'unhinged', label: 'Unhinged', hint: 'Playful banter' },
-  { value: 'chaos', label: 'Full chaos', hint: 'Zero mercy' },
+/** How the story talks about the group. Stored as the existing roast levels. */
+const TONE_OPTIONS: { value: RoastLevel; label: string; hint: string }[] = [
+  { value: 'wholesome', label: 'Sweet', hint: 'Warm and celebratory.' },
+  { value: 'unhinged', label: 'Banter', hint: 'Playful teasing, like the group chat itself.' },
+  { value: 'chaos', label: 'Savage', hint: 'No mercy (but never cruel).' },
 ];
 
 export function UploadZone() {
@@ -21,13 +22,13 @@ export function UploadZone() {
 
   const [isDragging, setIsDragging] = useState(false);
   const [roastLevel, setRoastLevel] = useState<RoastLevel>('unhinged');
-  const [dateOrder, setDateOrder] = useState<DateOrder>('auto');
   const [stripPii, setStripPii] = useState(true);
   const [aliasNames, setAliasNames] = useState(false);
 
   const [status, setStatus] = useState<'idle' | 'parsing' | 'analyzing' | 'crafting' | 'error'>('idle');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [showGuide, setShowGuide] = useState(false);
+  const [showOptions, setShowOptions] = useState(false);
 
   // If date order was ambiguous, let user confirm or continue immediately
   const [pendingAmbiguous, setPendingAmbiguous] = useState<{
@@ -39,7 +40,7 @@ export function UploadZone() {
   const runPipeline = async (
     text: string,
     fileName: string,
-    overrideDateOrder: DateOrder = dateOrder
+    overrideDateOrder: DateOrder = 'auto'
   ) => {
     setErrorMsg(null);
     setStatus('parsing');
@@ -143,64 +144,19 @@ export function UploadZone() {
 
   const statusLabel =
     status === 'parsing'
-      ? 'Parsing WhatsApp export locally…'
+      ? 'Reading the chat…'
       : status === 'analyzing'
-        ? 'Crunching telemetry, duos & emojis…'
+        ? 'Counting everything…'
         : status === 'crafting'
-          ? 'Crafting awards & dossiers…'
+          ? 'Writing your story…'
           : null;
 
+  const tone = TONE_OPTIONS.find((t) => t.value === roastLevel) ?? TONE_OPTIONS[1];
+  const busy = statusLabel !== null;
+
   return (
-    <div className="rounded-3xl border border-cream/10 bg-navy p-5 shadow-2xl shadow-black/40 sm:p-6">
-      {/* Pre-flight options */}
-      <div className="mb-5 grid gap-4 sm:grid-cols-2">
-        <div>
-          <label className="mb-2 block text-[11px] font-black uppercase tracking-widest text-peri">
-            Roast intensity
-          </label>
-          <div className="grid grid-cols-3 gap-1 rounded-full border border-cream/15 p-1">
-            {ROAST_OPTIONS.map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                onClick={() => setRoastLevel(opt.value)}
-                className={`rounded-full px-2 py-1.5 text-[11px] font-bold transition-colors ${
-                  roastLevel === opt.value ? 'bg-acid text-ink' : 'text-cream/60 hover:text-cream'
-                }`}
-                title={opt.hint}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div>
-          <label className="mb-2 block text-[11px] font-black uppercase tracking-widest text-peri">
-            Privacy &amp; date format
-          </label>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <TogglePill on={stripPii} onClick={() => setStripPii((v) => !v)}>
-              {stripPii ? 'Strip links & phones' : 'Keep links & phones'}
-            </TogglePill>
-            <TogglePill on={aliasNames} onClick={() => setAliasNames((v) => !v)}>
-              {aliasNames ? 'Alias names' : 'Real names'}
-            </TogglePill>
-            <select
-              value={dateOrder}
-              onChange={(e) => setDateOrder(e.target.value as DateOrder)}
-              aria-label="Date format"
-              className="rounded-full border border-cream/15 bg-ink px-3 py-1.5 text-[11px] font-bold text-cream outline-none focus:border-acid"
-            >
-              <option value="auto">Date: auto</option>
-              <option value="DMY">DD/MM/YYYY</option>
-              <option value="MDY">MM/DD/YYYY</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      {/* Dropzone */}
+    <div>
+      {/* Drop area: poster colours, but unmistakably a place to drop a file */}
       <div
         onDragOver={(e) => {
           e.preventDefault();
@@ -208,16 +164,19 @@ export function UploadZone() {
         }}
         onDragLeave={() => setIsDragging(false)}
         onDrop={onDrop}
-        onClick={() => inputRef.current?.click()}
+        onClick={() => !busy && inputRef.current?.click()}
         role="button"
         tabIndex={0}
+        aria-label="Upload your WhatsApp chat export"
+        aria-busy={busy}
         onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') inputRef.current?.click();
+          if ((e.key === 'Enter' || e.key === ' ') && !busy) {
+            e.preventDefault();
+            inputRef.current?.click();
+          }
         }}
-        className={`relative flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-10 text-center transition-all ${
-          isDragging
-            ? 'scale-[1.01] border-acid bg-acid/10'
-            : 'border-cream/25 bg-ink/60 hover:border-acid/70'
+        className={`group cursor-pointer rounded-3xl p-3 text-ink shadow-[6px_6px_0_0_#2B3BFF] outline-none transition-all focus-visible:ring-4 focus-visible:ring-acid/60 ${
+          isDragging ? 'bg-acid' : 'bg-cream'
         }`}
       >
         <input
@@ -228,31 +187,120 @@ export function UploadZone() {
           className="hidden"
         />
 
-        {statusLabel ? (
-          <div className="flex flex-col items-center gap-3">
-            <div className="h-11 w-11 animate-spin rounded-full border-4 border-acid/25 border-t-acid" />
-            <p className="font-poster text-lg text-cream">{statusLabel}</p>
-            <p className="text-xs text-cream/60">Running in a local Web Worker. Nothing is uploaded.</p>
-          </div>
-        ) : (
-          <>
-            <div className="mb-4 flex h-14 w-14 -rotate-6 items-center justify-center rounded-2xl bg-acid text-ink">
-              <Upload className="h-7 w-7" strokeWidth={2.5} />
-            </div>
-            <p className="font-poster text-xl text-cream sm:text-2xl">
-              Drop your <span className="text-acid">WhatsApp export</span> here
-            </p>
-            <p className="mt-1.5 max-w-md text-sm text-cream/60">
-              Or click to browse. The .zip from iPhone or the .txt from Android: polls, stickers and
-              huge chats all work.
-            </p>
-            <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-cream/15 px-3.5 py-1.5 text-xs font-semibold text-cream/80">
-              <Lock className="h-3.5 w-3.5 text-acid" />
-              <span>Your chat file is read here and never uploaded</span>
-            </div>
-          </>
-        )}
+        <div
+          className={`flex flex-col items-center rounded-2xl border-[2.5px] border-dashed px-5 py-8 text-center transition-colors sm:py-10 ${
+            isDragging ? 'border-ink bg-cream/30' : 'border-ink/30 group-hover:border-cobalt'
+          }`}
+        >
+          {busy ? (
+            <>
+              <div className="h-12 w-12 animate-spin rounded-full border-4 border-ink/15 border-t-cobalt" />
+              <p className="font-poster mt-4 text-xl">{statusLabel}</p>
+              <p className="mt-1 text-xs font-semibold text-ink/60">On your device. Nothing is uploaded.</p>
+            </>
+          ) : (
+            <>
+              <span
+                className={`flex h-14 w-14 -rotate-6 items-center justify-center rounded-2xl transition-transform group-hover:-translate-y-0.5 ${
+                  isDragging ? 'bg-ink text-acid' : 'bg-cobalt text-cream'
+                }`}
+              >
+                <Upload className="h-7 w-7" strokeWidth={2} />
+              </span>
+              <p className="font-poster mt-4 text-2xl leading-tight sm:text-[28px]">
+                {isDragging ? 'Let go to upload' : 'Drop your WhatsApp export here'}
+              </p>
+              <p className="mt-1 text-sm font-semibold text-ink/60">
+                The .zip from iPhone or the .txt from Android
+              </p>
+              <span className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-ink px-5 py-2.5 text-sm font-black text-cream transition-colors group-hover:bg-cobalt">
+                Choose file
+              </span>
+              <p className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-ink/60">
+                <Lock className="h-3.5 w-3.5" strokeWidth={2} />
+                Read on your device. Never uploaded.
+              </p>
+            </>
+          )}
+        </div>
       </div>
+
+      {/* Options, folded away: the defaults suit most people */}
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs">
+        <button
+          type="button"
+          onClick={() => setShowOptions((v) => !v)}
+          aria-expanded={showOptions}
+          className="inline-flex items-center gap-1.5 font-semibold text-cream/60 hover:text-cream"
+        >
+          <span>
+            {tone.label} tone · {stripPii ? 'links hidden' : 'links kept'} ·{' '}
+            {aliasNames ? 'names aliased' : 'real names'}
+          </span>
+          <span className="font-bold text-acid">{showOptions ? 'Done' : 'Change'}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowGuide((v) => !v)}
+          aria-expanded={showGuide}
+          className="inline-flex items-center gap-1 font-semibold text-cream/60 hover:text-cream"
+        >
+          How do I export a chat?
+          <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showGuide ? 'rotate-180' : ''}`} />
+        </button>
+      </div>
+
+      {showOptions && (
+        <div className="mt-3 grid gap-4 rounded-3xl border border-cream/10 bg-navy p-4 sm:grid-cols-2">
+          <div>
+            <p className="mb-2 text-[11px] font-black uppercase tracking-widest text-peri">Tone</p>
+            <div className="flex flex-wrap gap-1.5">
+              {TONE_OPTIONS.map((opt) => (
+                <ChipButton
+                  key={opt.value}
+                  on={roastLevel === opt.value}
+                  onClick={() => setRoastLevel(opt.value)}
+                  title={opt.hint}
+                >
+                  {opt.label}
+                </ChipButton>
+              ))}
+            </div>
+            <p className="mt-1.5 text-[11px] text-cream/45">{tone.hint}</p>
+          </div>
+          <div>
+            <p className="mb-2 text-[11px] font-black uppercase tracking-widest text-peri">Privacy</p>
+            <div className="flex flex-wrap gap-1.5">
+              <ChipButton on={stripPii} onClick={() => setStripPii((v) => !v)}>
+                Hide links &amp; phones
+              </ChipButton>
+              <ChipButton on={aliasNames} onClick={() => setAliasNames((v) => !v)}>
+                Alias names
+              </ChipButton>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showGuide && (
+        <div className="mt-3 grid gap-3 rounded-3xl border border-cream/10 bg-navy p-4 text-xs text-cream/80 sm:grid-cols-2">
+          <div>
+            <p className="font-poster text-sm text-cream">iPhone</p>
+            <p className="mt-1 text-cream/60">
+              Open the group → tap the group name → <strong>Export Chat</strong> → choose{' '}
+              <strong>Without Media</strong> → save to Files, then drop the <code>.zip</code> here as
+              it is.
+            </p>
+          </div>
+          <div>
+            <p className="font-poster text-sm text-cream">Android</p>
+            <p className="mt-1 text-cream/60">
+              Open the group → ⋮ menu → <strong>More</strong> → <strong>Export chat</strong> →{' '}
+              <strong>Without media</strong> → save and drop the <code>.txt</code> file.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Ambiguous Date Confirmation Banner */}
       {pendingAmbiguous && (
@@ -303,62 +351,31 @@ export function UploadZone() {
         </div>
       )}
 
-      {/* Collapsible Export Guide */}
-      <div className="mt-4 border-t border-cream/10 pt-3">
-        <button
-          type="button"
-          onClick={() => setShowGuide((v) => !v)}
-          className="flex w-full items-center justify-between text-xs font-bold text-cream/60 hover:text-cream"
-        >
-          <span className="inline-flex items-center gap-1.5">
-            <FileText className="h-3.5 w-3.5 text-acid" />
-            How do I export a WhatsApp group chat?
-          </span>
-          <ChevronDown className={`h-4 w-4 transition-transform ${showGuide ? 'rotate-180' : ''}`} />
-        </button>
-        {showGuide && (
-          <div className="mt-3 grid gap-3 rounded-2xl border border-cream/10 bg-ink/60 p-4 text-xs text-cream/80 sm:grid-cols-2">
-            <div>
-              <p className="font-poster text-sm text-cream">iPhone</p>
-              <p className="mt-1 text-cream/60">
-                Open the group → tap the group name → <strong>Export Chat</strong> → choose{' '}
-                <strong>Without Media</strong> → save to Files, then drop the <code>.zip</code> here
-                as it is.
-              </p>
-            </div>
-            <div>
-              <p className="font-poster text-sm text-cream">Android</p>
-              <p className="mt-1 text-cream/60">
-                Open the group → ⋮ menu → <strong>More</strong> → <strong>Export chat</strong> →{' '}
-                <strong>Without media</strong> → save and drop the <code>.txt</code> file.
-              </p>
-            </div>
-          </div>
-        )}
-      </div>
     </div>
   );
 }
 
-function TogglePill({
+function ChipButton({
   on,
   onClick,
+  title,
   children,
 }: {
   on: boolean;
   onClick: () => void;
+  title?: string;
   children: React.ReactNode;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
+      title={title}
       aria-pressed={on}
-      className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-[11px] font-bold transition-colors ${
-        on ? 'border-acid bg-acid/15 text-acid' : 'border-cream/15 text-cream/60 hover:text-cream'
+      className={`font-poster rounded-full px-3.5 py-1.5 text-xs uppercase transition-colors ${
+        on ? 'bg-acid text-ink' : 'border border-cream/20 text-cream/70 hover:text-cream'
       }`}
     >
-      {on && <Check className="h-3 w-3" strokeWidth={3} />}
       {children}
     </button>
   );
