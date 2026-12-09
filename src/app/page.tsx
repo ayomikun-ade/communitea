@@ -4,8 +4,12 @@ import { UploadZone } from '@/components/landing/UploadZone';
 import { DemoShowcase } from '@/components/landing/DemoShowcase';
 import { C, Orbits, Starburst, TapeBand } from '@/components/poster/motifs';
 import { SlideThumb } from '@/components/poster/SlideThumb';
+import { Letters, letterCount } from '@/components/poster/Letters';
 import { DEMO_DECKS } from '@/lib/demo/demos';
 import type { DeckJSON } from '@/lib/schema/deck';
+
+const HEADLINE_TOP = 'Your group chat,';
+const HEADLINE_BOTTOM = 'recapped.';
 
 const STEPS = [
   {
@@ -62,18 +66,26 @@ export default function HomePage() {
           <Orbits className="-left-40 -top-24 h-[520px] w-[520px] opacity-25" />
 
           <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-8 sm:px-6 sm:pt-12 lg:grid-cols-[1.1fr_0.9fr] lg:pt-16">
-            <div>
+            {/* anim-live: the headline drops in letter by letter (only this column, so the
+                slide thumbnails beside it stay still). */}
+            <div className="anim-live">
               <h1 className="font-poster text-[52px] leading-[0.92] text-cream sm:text-[76px]">
-                Your group chat,
+                <Letters text={HEADLINE_TOP} step={32} />
                 <br />
-                <span className="text-acid">recapped.</span>
+                <span className="text-acid">
+                  <Letters text={HEADLINE_BOTTOM} from={letterCount(HEADLINE_TOP)} step={32} />
+                </span>
               </h1>
 
-              <p className="mt-4 max-w-md text-base leading-relaxed text-cream/70 sm:text-lg">
+              <p
+                className="mt-4 max-w-md text-base leading-relaxed text-cream/70 sm:text-lg"
+                data-anim="rise"
+                style={{ animationDelay: '450ms' }}
+              >
                 Drop your WhatsApp export and get a story your group will want to share.
               </p>
 
-              <div className="mt-7">
+              <div className="mt-7" data-anim="rise" style={{ animationDelay: '560ms' }}>
                 <UploadZone />
               </div>
             </div>

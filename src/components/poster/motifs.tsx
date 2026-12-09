@@ -24,6 +24,8 @@ export function TapeBand({
   className = '',
   fontSize,
   reverse,
+  anim,
+  delay = 0,
 }: {
   text: string;
   bg: string;
@@ -35,6 +37,9 @@ export function TapeBand({
   fontSize?: string;
   /** Scroll direction; defaults to opposite directions for opposite tilts. */
   reverse?: boolean;
+  /** Entrance animation (globals.css [data-anim]); only plays inside .anim-live. */
+  anim?: string;
+  delay?: number;
 }) {
   // Two identical halves scrolled by -50% give a seamless loop.
   const half = Array(6).fill(text).join(' ') + ' ';
@@ -49,12 +54,17 @@ export function TapeBand({
         color: fg,
         transform: `rotate(${rotate}deg)`,
         ...(fontSize ? { fontSize, paddingBlock: '0.45em' } : {}),
+        ...(anim ? { animationDelay: `${delay}ms` } : {}),
       }}
+      data-anim={anim}
       aria-hidden
     >
       <div
         className="tape-track"
-        style={{ animationDuration: `${seconds}s`, animationDirection: backwards ? 'reverse' : 'normal' }}
+        style={{
+          animationDuration: `${seconds}s`,
+          animationDirection: backwards ? 'reverse' : 'normal',
+        }}
       >
         <span>{half}</span>
         <span>{half}</span>
@@ -78,14 +88,23 @@ export function Starburst({
   className = '',
   style,
   children,
+  anim,
+  delay = 0,
 }: {
   fill: string;
   className?: string;
   style?: CSSProperties;
   children?: ReactNode;
+  /** Entrance animation (globals.css [data-anim]); only plays inside .anim-live. */
+  anim?: string;
+  delay?: number;
 }) {
   return (
-    <div className={`absolute ${className}`} style={style}>
+    <div
+      className={`absolute ${className}`}
+      style={anim ? { ...style, animationDelay: `${delay}ms` } : style}
+      data-anim={anim}
+    >
       <svg viewBox="0 0 100 100" className="h-full w-full" aria-hidden>
         <polygon points={starPoints(16, 50, 39)} fill={fill} />
       </svg>
@@ -96,12 +115,43 @@ export function Starburst({
   );
 }
 
-export function Orbits({ className = '' }: { className?: string }) {
+export function Orbits({ className = '', anim }: { className?: string; anim?: string }) {
   return (
-    <svg viewBox="0 0 300 300" className={`absolute ${className}`} aria-hidden fill="none">
-      <ellipse cx="150" cy="150" rx="140" ry="52" stroke={C.green} strokeWidth="2" transform="rotate(-18 150 150)" />
-      <ellipse cx="150" cy="150" rx="118" ry="38" stroke={C.peri} strokeWidth="1.5" transform="rotate(-18 150 150)" />
-      <ellipse cx="150" cy="150" rx="92" ry="128" stroke={C.green} strokeWidth="1.5" strokeDasharray="4 7" transform="rotate(24 150 150)" />
+    <svg
+      viewBox="0 0 300 300"
+      className={`absolute ${className}`}
+      aria-hidden
+      fill="none"
+      data-anim={anim}
+    >
+      <ellipse
+        cx="150"
+        cy="150"
+        rx="140"
+        ry="52"
+        stroke={C.green}
+        strokeWidth="2"
+        transform="rotate(-18 150 150)"
+      />
+      <ellipse
+        cx="150"
+        cy="150"
+        rx="118"
+        ry="38"
+        stroke={C.peri}
+        strokeWidth="1.5"
+        transform="rotate(-18 150 150)"
+      />
+      <ellipse
+        cx="150"
+        cy="150"
+        rx="92"
+        ry="128"
+        stroke={C.green}
+        strokeWidth="1.5"
+        strokeDasharray="4 7"
+        transform="rotate(24 150 150)"
+      />
       <circle cx="252" cy="104" r="7" fill={C.green} />
       <circle cx="58" cy="206" r="5" fill={C.peri} />
     </svg>
@@ -120,4 +170,3 @@ export function Squiggle({ className = '', color }: { className?: string; color:
     </svg>
   );
 }
-
