@@ -29,10 +29,12 @@ type V = { dark: boolean };
 /* Slides                                                              */
 /* ------------------------------------------------------------------ */
 
-function titleSize(text: string) {
-  if (text.length <= 10) return 'text-[56px]';
-  if (text.length <= 18) return 'text-[44px]';
-  return 'text-[34px]';
+/** Cover title size (px): by overall length, then shrunk so the longest word fits on one line. */
+function titleSize(text: string): number {
+  const byLength = text.length <= 10 ? 56 : text.length <= 18 ? 44 : 34;
+  const longestWord = Math.max(1, ...text.split(/\s+/).map((w) => w.length));
+  // 312px of usable width; Archivo Black caps average about 0.86em per character (wide letters like W, M, N).
+  return Math.max(22, Math.min(byLength, Math.floor(312 / (longestWord * 0.86))));
 }
 
 function CoverSlide({ deck }: { deck: DeckJSON } & V) {
@@ -51,8 +53,8 @@ function CoverSlide({ deck }: { deck: DeckJSON } & V) {
           {meta.dateRange.start} → {meta.dateRange.end}
         </p>
         <h1
-          className={`font-poster mt-2 break-words uppercase leading-[0.92] ${titleSize(meta.groupName)}`}
-          style={{ color: C.cream }}
+          className="font-poster mt-2 break-words uppercase leading-[0.92]"
+          style={{ color: C.cream, fontSize: titleSize(meta.groupName) }}
         >
           {meta.groupName}
         </h1>

@@ -27,7 +27,7 @@ export function DemoShowcase() {
           <Link
             key={deck.meta.id}
             href={`/studio?demo=${deck.meta.id}`}
-            className="group flex gap-5 rounded-3xl border border-cream/10 bg-navy p-4 transition-all hover:-translate-y-1 hover:border-acid/60"
+            className="group flex min-w-0 gap-4 rounded-3xl border border-cream/10 bg-navy p-4 transition-all sm:gap-5 hover:-translate-y-1 hover:border-acid/60"
           >
             <SlideThumb deck={deck} slideIndex={0} scale={0.36} className="shrink-0" />
 
@@ -35,12 +35,12 @@ export function DemoShowcase() {
               <span className="self-start rounded-full bg-acid px-2.5 py-0.5 text-[11px] font-black uppercase text-ink">
                 Chaos {deck.narrative.chaosScore}/100
               </span>
-              <h3 className="font-poster mt-3 break-words text-2xl uppercase leading-none text-cream">
+              <h3 className="font-poster mt-3 break-words text-lg uppercase leading-none text-cream sm:text-2xl">
                 {deck.meta.groupName}
               </h3>
               <p className="mt-2 line-clamp-3 text-sm text-cream/60">{deck.narrative.tagline}</p>
 
-              <div className="mt-auto flex items-center justify-between gap-3 pt-4">
+              <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-4">
                 <span className="font-mono-code text-xs text-peri">
                   {deck.telemetry.totalMessages.toLocaleString()} msgs • {deck.telemetry.activeMembers} members
                 </span>

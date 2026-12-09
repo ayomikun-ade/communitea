@@ -39,7 +39,11 @@ export const PosterShareCard = forwardRef<
       .map((w) => w.word)
       .join(' • ') + ' •';
 
-  const nameSize = meta.groupName.length > 16 ? (wide ? 6.5 : 10) : wide ? 8.5 : 13;
+  // By overall length, then shrunk so the longest word fits on one line (caps ≈ 0.86em/char).
+  const byLength = meta.groupName.length > 16 ? (wide ? 6.5 : 10) : wide ? 8.5 : 13;
+  const longestWord = Math.max(1, ...meta.groupName.split(/\s+/).map((w) => w.length));
+  const usable = wide ? 58 : 84; // cqw available for the title
+  const nameSize = Math.min(byLength, usable / (longestWord * 0.86));
 
   const stats = [
     { label: 'Messages', value: telemetry.totalMessages.toLocaleString() },
