@@ -2,7 +2,7 @@
 
 import { useState, useRef, type DragEvent, type ChangeEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertTriangle, Check, ChevronDown, FileText, Lock, Upload } from 'lucide-react';
+import { AlertTriangle, Check, ChevronDown, FileText, Lock, Upload } from '@/components/ui/icons';
 import { buildDeckFromWhatsAppText, type BuildDeckResult } from '@/lib/pipeline/build-deck';
 import type { DateOrder } from '@/lib/parsers/types';
 import type { RoastLevel } from '@/lib/schema/deck';

@@ -17,7 +17,7 @@ import {
   Trash2,
   Volume2,
   VolumeX,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 import { CommuniTeaSynth } from '@/lib/audio/synth';
 import type { DeckJSON, HighSignalSlices } from '@/lib/schema/deck';
 import { chatFingerprint } from '@/lib/pro/fingerprint';

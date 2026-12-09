@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
-import { Send } from 'lucide-react';
+import { Send } from '@/components/ui/icons';
 import type { CaptionSlide, DeckJSON } from '@/lib/schema/deck';
 import { AwardIcon } from '@/components/poster/AwardIcon';
 import { CountUp } from '@/components/poster/CountUp';

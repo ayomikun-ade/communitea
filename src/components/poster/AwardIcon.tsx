@@ -10,12 +10,12 @@ import {
   Sticker,
   Trophy,
   Zap,
-  type LucideIcon,
-} from 'lucide-react';
+  type IconComponent,
+} from '@/components/ui/icons';
 
 // Awards carry an emoji in the data (from the deterministic engine or the AI).
 // We render a matching line icon instead, so emoji only ever appear on the emoji slide.
-const BY_EMOJI: Record<string, LucideIcon> = {
+const BY_EMOJI: Record<string, IconComponent> = {
   '👑': Crown,
   '🎭': Drama,
   '📜': ScrollText,
@@ -27,7 +27,7 @@ const BY_EMOJI: Record<string, LucideIcon> = {
   '🏆': Trophy,
 };
 
-const BY_KEYWORD: [RegExp, LucideIcon][] = [
+const BY_KEYWORD: [RegExp, IconComponent][] = [
   [/mvp|king|queen|crown/i, Crown],
   [/sticker/i, Sticker],
   [/essay|thinkpiece|author|novel/i, ScrollText],
@@ -37,7 +37,7 @@ const BY_KEYWORD: [RegExp, LucideIcon][] = [
   [/chaos|fire|menace/i, Flame],
 ];
 
-export function awardIconFor(emoji: string, award: string): LucideIcon {
+export function awardIconFor(emoji: string, award: string): IconComponent {
   const key = emoji.replace(/️/g, '');
   if (BY_EMOJI[key]) return BY_EMOJI[key];
   for (const [re, icon] of BY_KEYWORD) if (re.test(award)) return icon;

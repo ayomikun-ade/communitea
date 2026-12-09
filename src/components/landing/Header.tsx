@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ShieldCheck } from 'lucide-react';
+import { ShieldCheck } from '@/components/ui/icons';
 import { LogoMark } from '@/components/brand/LogoMark';
 
 export function Logo({ size = 'md' }: { size?: 'sm' | 'md' }) {

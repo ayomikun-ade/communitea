@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight } from '@/components/ui/icons';
 import { SlideThumb } from '@/components/poster/SlideThumb';
 import { DEMO_DECKS } from '@/lib/demo/demos';
 import type { DeckJSON } from '@/lib/schema/deck';

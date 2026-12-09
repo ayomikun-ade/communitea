@@ -13,8 +13,8 @@ import {
   Play,
   Sparkles,
   Trash2,
-  type LucideIcon,
-} from 'lucide-react';
+  type IconComponent,
+} from '@/components/ui/icons';
 import type { DeckJSON, HighSignalSlices } from '@/lib/schema/deck';
 import { formatWhatsAppReceipt } from '@/lib/export/whatsapp-receipt';
 import { exportNodeToPng, type ExportAspectRatio } from '@/lib/export/png-exporter';
@@ -771,7 +771,7 @@ function Panel({
   children,
 }: {
   title: string;
-  icon: LucideIcon;
+  icon: IconComponent;
   right?: ReactNode;
   children: ReactNode;
 }) {
