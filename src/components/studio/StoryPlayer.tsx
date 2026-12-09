@@ -27,6 +27,7 @@ import { AnimateNumbersContext } from '@/components/poster/CountUp';
 import { StorySlide } from './StorySlide';
 import { SLIDE_DURATIONS, storySlides } from './slides';
 import { StoryStage } from './StoryStage';
+import { SlideWipe, WIPE_IN_MS, WIPE_OUT_MS, type WipePhase } from './SlideWipe';
 import { ShareStudio } from './ShareStudio';
 import { Logo } from '@/components/landing/Header';
 import { SiteFooter } from '@/components/brand/SiteFooter';
@@ -59,6 +60,10 @@ export function StoryPlayer({
   const [held, setHeld] = useState(false); // press-and-hold on the slide
   const [checkoutNotice, setCheckoutNotice] = useState<string | null>(null);
   const [confirmForget, setConfirmForget] = useState(false);
+  // The slide on screen trails slideIdx by the first half of the stripe wipe, so the swap
+  // happens while the stripes cover the stage.
+  const [shownIdx, setShownIdx] = useState(0);
+  const [wipe, setWipe] = useState<{ phase: WipePhase; dir: 1 | -1; run: number } | null>(null);
 
   const router = useRouter();
   const synthRef = useRef<CommuniTeaSynth | null>(null);
@@ -183,6 +188,33 @@ export function StoryPlayer({
       remainingRef.current = Math.max(0, remainingRef.current - (performance.now() - startedAt));
     };
   }, [running, slideIdx, goNext]);
+
+  useEffect(() => {
+    if (slideIdx === shownIdx) {
+      // Back where we started before the swap (e.g. next then straight back): just clear.
+      setWipe((w) => (w?.phase === 'in' ? { ...w, phase: 'out' } : w));
+      const done = setTimeout(() => setWipe(null), WIPE_OUT_MS);
+      return () => clearTimeout(done);
+    }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setShownIdx(slideIdx);
+      return;
+    }
+    const dir = slideIdx > shownIdx ? 1 : -1;
+    // Tapping again while the stripes are still closing keeps them closing, not restarting.
+    setWipe((w) => (w?.phase === 'in' ? w : { phase: 'in', dir, run: (w?.run ?? 0) + 1 }));
+    const swap = setTimeout(() => {
+      setShownIdx(slideIdx);
+      setWipe((w) => w && { ...w, phase: 'out' });
+    }, WIPE_IN_MS);
+    const done = setTimeout(() => setWipe(null), WIPE_IN_MS + WIPE_OUT_MS);
+    return () => {
+      clearTimeout(swap);
+      clearTimeout(done);
+    };
+    // shownIdx is read, not tracked: only a new target slide starts a wipe.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slideIdx]);
 
   // Keyboard navigation (not while typing in the edit fields)
   useEffect(() => {
@@ -331,9 +363,13 @@ export function StoryPlayer({
 
             {/* The slide: tap / swipe / hold like a story */}
             <StoryStage onPrev={goPrev} onNext={goNext} onHoldChange={setHeld}>
-              <AnimateNumbersContext.Provider value>
-                <StorySlide deck={deck} slideIndex={slideIdx} />
-              </AnimateNumbersContext.Provider>
+              <div className={`anim-live relative h-full w-full ${running ? '' : 'anim-paused'}`}>
+                <AnimateNumbersContext.Provider value>
+                  {/* Keyed so every slide mounts fresh and its entrances replay. */}
+                  <StorySlide key={shownIdx} deck={deck} slideIndex={shownIdx} />
+                </AnimateNumbersContext.Provider>
+                {wipe && <SlideWipe phase={wipe.phase} dir={wipe.dir} run={wipe.run} />}
+              </div>
             </StoryStage>
 
             <p
