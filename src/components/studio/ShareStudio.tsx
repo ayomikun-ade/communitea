@@ -12,10 +12,12 @@ import {
   Lock,
   Play,
   Sparkles,
+  Trophy,
   Trash2,
   type IconComponent,
 } from '@/components/ui/icons';
 import type { DeckJSON, HighSignalSlices } from '@/lib/schema/deck';
+import { stripEmoji } from '@/lib/text/emoji';
 import { formatWhatsAppReceipt } from '@/lib/export/whatsapp-receipt';
 import { exportNodeToPng, type ExportAspectRatio } from '@/lib/export/png-exporter';
 import type { DeckTTL } from '@/lib/storage/types';
@@ -46,6 +48,8 @@ interface ShareStudioProps {
   onPassChange: (pass: ProPass) => void;
   onUpdateDeck: (updater: (prev: DeckJSON) => DeckJSON) => void;
   onReplay: () => void;
+  /** Shared links only: the group quiz (question count, best score on this device). */
+  quiz?: { total: number; best: number | null; onOpen: () => void };
 }
 
 type AiStatus = 'idle' | 'loading' | 'done' | 'fallback' | 'error';
@@ -59,6 +63,7 @@ export function ShareStudio({
   onPassChange,
   onUpdateDeck,
   onReplay,
+  quiz,
 }: ShareStudioProps) {
   const fingerprint = useMemo(() => chatFingerprint(deck.telemetry), [deck.telemetry]);
   const safeName = deck.meta.groupName.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'communitea';
@@ -155,7 +160,9 @@ export function ShareStudio({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ deck, ttl, passRef: pass.reference }),
       });
-      const data = (await res.json().catch(() => ({}))) as Partial<PublishedLink> & { error?: string };
+      const data = (await res.json().catch(() => ({}))) as Partial<PublishedLink> & {
+        error?: string;
+      };
       if (!res.ok || !data.id || !data.url || !data.deleteToken) {
         setPublishError(data.error ?? 'Could not publish the link. Please try again.');
         return;
@@ -247,7 +254,11 @@ export function ShareStudio({
       }
       const narrative = data.narrative;
       // Marking the source unlocks the bonus "Greatest hits" slide.
-      onUpdateDeck((prev) => ({ ...prev, narrative, meta: { ...prev.meta, narrativeSource: 'ai' } }));
+      onUpdateDeck((prev) => ({
+        ...prev,
+        narrative,
+        meta: { ...prev.meta, narrativeSource: 'ai' },
+      }));
       setAiStatus('done');
     } catch {
       setAiStatus('error');
@@ -398,11 +409,28 @@ export function ShareStudio({
 
       {/* Right: share, look, Pro */}
       <div className="space-y-4">
+        {readOnly && quiz && (
+          <Panel title="The group quiz" icon={Trophy}>
+            <p className="font-poster text-2xl leading-[0.95] text-cream">
+              Think you know{' '}
+              <span className="text-acid">{stripEmoji(deck.meta.groupName) || 'the group'}</span>?
+            </p>
+            <p className="mt-2 text-sm text-cream/70">
+              {quiz.best !== null
+                ? `Your best is ${quiz.best}/${quiz.total}. Go again, then send your score card to the group.`
+                : `${quiz.total} questions about the chat, then a score card to send to the group.`}
+            </p>
+            <button type="button" onClick={quiz.onOpen} className={`${BTN_PRIMARY} mt-4 w-full`}>
+              {quiz.best !== null ? 'Play again' : 'Take the quiz'}
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </Panel>
+        )}
         {readOnly ? (
           <Panel title="Make your own" icon={Sparkles}>
             <p className="text-sm text-cream/70">
-              Turn your own WhatsApp group chat into a story like this. The chat file is read in your
-              browser and never uploaded.
+              Turn your own WhatsApp group chat into a story like this. The chat file is read in
+              your browser and never uploaded.
             </p>
             <div className="mt-4 flex flex-col gap-2">
               <Link href="/" className={BTN_PRIMARY}>
@@ -489,7 +517,8 @@ export function ShareStudio({
                     {publishing ? 'Publishing…' : 'Publish shareable link'}
                   </button>
                   <p className="mt-2 text-[11px] leading-snug text-cream/55">
-                    Stores this deck, including names and quoted messages, on our server until the link
+                    Friends who open it can watch the story and take a quiz about the group. Stores
+                    this deck, including names and quoted messages, on our server until the link
                     expires or you delete it.
                   </p>
                   {publishError && <p className="mt-2 text-[11px] text-rose-200">{publishError}</p>}
@@ -499,7 +528,11 @@ export function ShareStudio({
               )}
 
               <div className="mt-4 border-t border-cream/10 pt-4">
-                <button type="button" onClick={() => void handleCopy()} className={`${BTN_SECONDARY} w-full`}>
+                <button
+                  type="button"
+                  onClick={() => void handleCopy()}
+                  className={`${BTN_SECONDARY} w-full`}
+                >
                   {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                   {copied ? 'Copied!' : 'Copy WhatsApp summary'}
                 </button>
@@ -517,7 +550,9 @@ export function ShareStudio({
                     UNLOCKED
                   </span>
                 ) : (
-                  <span className="font-poster text-lg text-acid">{formatNaira(PRO_PASS_PRICE_KOBO)}</span>
+                  <span className="font-poster text-lg text-acid">
+                    {formatNaira(PRO_PASS_PRICE_KOBO)}
+                  </span>
                 )}
               </div>
 
@@ -559,18 +594,26 @@ export function ShareStudio({
                     />
                     <span className="text-[11px] leading-relaxed text-cream/75">
                       I understand Pro sends data off my device.{' '}
-                      <strong className="text-cream">AI roast:</strong> a sample of messages from this
-                      chat, including names unless I aliased them, is sent to an AI provider (Google
-                      Gemini or OpenAI) to write the awards and highlights.{' '}
+                      <strong className="text-cream">AI roast:</strong> a sample of messages from
+                      this chat, including names unless I aliased them, is sent to an AI provider
+                      (Google Gemini or OpenAI) to write the awards and highlights.{' '}
                       <strong className="text-cream">Shareable link:</strong> the finished deck,
                       including names and quoted messages, is stored on CommuniTea&apos;s servers until
-                      the link expires or I delete it. My raw chat file is never uploaded. I agree to
-                      the{' '}
-                      <a href="/terms" target="_blank" className="font-bold text-acid hover:underline">
+                      the link expires or I delete it. My raw chat file is never uploaded. I agree
+                      to the{' '}
+                      <a
+                        href="/terms"
+                        target="_blank"
+                        className="font-bold text-acid hover:underline"
+                      >
                         terms and refund policy
                       </a>{' '}
                       and{' '}
-                      <a href="/privacy" target="_blank" className="font-bold text-acid hover:underline">
+                      <a
+                        href="/privacy"
+                        target="_blank"
+                        className="font-bold text-acid hover:underline"
+                      >
                         privacy policy
                       </a>
                       .
@@ -621,7 +664,9 @@ export function ShareStudio({
                             {restoreBusy ? 'Checking…' : 'Restore'}
                           </button>
                         </div>
-                        {restoreMsg && <p className="mt-2 text-[11px] text-rose-200">{restoreMsg}</p>}
+                        {restoreMsg && (
+                          <p className="mt-2 text-[11px] text-rose-200">{restoreMsg}</p>
+                        )}
                       </>
                     ) : (
                       <button
@@ -668,7 +713,7 @@ const PRO_FEATURES = [
   'The story behind every stat: AI captions written from your actual messages',
   '4 bonus slides: loudest days, MVP spotlight, The Chaos Files and the full awards night',
   'Duo nicknames, signature quotes and a sharper roast all round',
-  'Shareable link with its own preview card',
+  'Shareable link with its own preview card and a quiz for the group',
   'Story pack: every slide as a PNG for WhatsApp Status',
 ];
 
@@ -702,7 +747,9 @@ function ProPreview() {
                   </span>
                 </div>
               </div>
-              <p className="mt-1 truncate text-center text-[10px] font-bold text-cream/70">{label}</p>
+              <p className="mt-1 truncate text-center text-[10px] font-bold text-cream/70">
+                {label}
+              </p>
             </div>
           );
         })}
@@ -734,7 +781,9 @@ function ProUnlocked({
       </p>
       {aiStatus === 'done' ? (
         <div className="mt-3 rounded-2xl border border-acid/30 bg-acid/10 p-3">
-          <p className="text-sm font-bold text-acid">Your story is in: captions and 4 new slides.</p>
+          <p className="text-sm font-bold text-acid">
+            Your story is in: captions and 4 new slides.
+          </p>
           <button type="button" onClick={onWatch} className={`${BTN_PRIMARY} mt-2 w-full`}>
             <Play className="h-4 w-4" />
             Watch the new story
@@ -757,7 +806,9 @@ function ProUnlocked({
           wasn&apos;t counted. Please try again in a minute.
         </p>
       )}
-      {aiStatus === 'error' && aiError && <p className="mt-2 text-[11px] text-rose-200">{aiError}</p>}
+      {aiStatus === 'error' && aiError && (
+        <p className="mt-2 text-[11px] text-rose-200">{aiError}</p>
+      )}
       <p className="mt-2 text-[11px] text-cream/45">
         Sends a sample of messages to Google Gemini or OpenAI, as agreed at checkout.
         {roastsLeft !== null &&

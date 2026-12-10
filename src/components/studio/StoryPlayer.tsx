@@ -15,6 +15,7 @@ import {
   RotateCcw,
   Sun,
   Trash2,
+  Trophy,
   Volume2,
   VolumeX,
 } from '@/components/ui/icons';
@@ -31,6 +32,8 @@ import { StoryStage } from './StoryStage';
 import { SlideWipe, WIPE_IN_MS, WIPE_OUT_MS, type WipePhase } from './SlideWipe';
 import { ShareStudio } from './ShareStudio';
 import { PeopleEditor } from './PeopleEditor';
+import { QuizDialog, loadBestScore } from './QuizDialog';
+import { buildQuiz } from '@/lib/quiz/generate';
 import { Logo } from '@/components/landing/Header';
 import { SiteFooter } from '@/components/brand/SiteFooter';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -63,6 +66,17 @@ export function StoryPlayer({
   const [held, setHeld] = useState(false); // press-and-hold on the slide
   const [checkoutNotice, setCheckoutNotice] = useState<string | null>(null);
   const [confirmForget, setConfirmForget] = useState(false);
+  // The group quiz lives on shared links (a Pro feature), for the friends who open them.
+  const hasQuiz = useMemo(
+    () => readOnly && !!hostedId && buildQuiz(deck).length >= 3,
+    [readOnly, hostedId, deck]
+  );
+  const [quizOpen, setQuizOpen] = useState(false);
+  const [quizBest, setQuizBest] = useState<number | null>(null);
+  const quizTotal = useMemo(() => (hasQuiz ? buildQuiz(deck).length : 0), [hasQuiz, deck]);
+  useEffect(() => {
+    if (hasQuiz) setQuizBest(loadBestScore(deck.meta.id));
+  }, [hasQuiz, deck.meta.id]);
   const [reading, setReading] = useState(false); // a slide has something open to read
   // The slide on screen trails slideIdx by the first half of the stripe wipe, so the swap
   // happens while the stripes cover the stage.
@@ -178,7 +192,8 @@ export function StoryPlayer({
 
   // Auto-advance. Pausing (button, hold, editing) keeps the time left on the slide
   // instead of restarting it, so it stays in step with the progress bar animation.
-  const running = !isPaused && !held && !reading && !showFinale && !editing && !confirmForget;
+  const running =
+    !isPaused && !held && !reading && !showFinale && !editing && !confirmForget && !quizOpen;
   const playback = useMemo(
     () => ({ paused: isPaused, togglePause: () => setIsPaused((p) => !p), setReading }),
     [isPaused]
@@ -228,6 +243,8 @@ export function StoryPlayer({
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      // A dialog (the quiz) is open on top: space should press its buttons, not pause.
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       if (e.key === 'ArrowRight') goNext();
       if (e.key === 'ArrowLeft') goPrev();
       if (e.key === ' ') {
@@ -297,6 +314,17 @@ export function StoryPlayer({
               <span className="hidden sm:inline">{isAudioOn ? 'Music on' : 'Music off'}</span>
             </button>
 
+            {hasQuiz && (
+              <button
+                type="button"
+                onClick={() => setQuizOpen(true)}
+                aria-label="Take the group quiz"
+                className="inline-flex items-center gap-1 rounded-full border border-acid/50 bg-acid/10 px-3 py-1.5 text-xs font-bold text-acid hover:bg-acid/20"
+              >
+                <Trophy className="h-3.5 w-3.5" />
+                <span>Quiz</span>
+              </button>
+            )}
             {showFinale ? (
               <button
                 type="button"
@@ -344,6 +372,11 @@ export function StoryPlayer({
               onPassChange={setPass}
               onUpdateDeck={setDeck}
               onReplay={replay}
+              quiz={
+                hasQuiz
+                  ? { total: quizTotal, best: quizBest, onOpen: () => setQuizOpen(true) }
+                  : undefined
+              }
             />
           </div>
         ) : (
@@ -489,6 +522,17 @@ export function StoryPlayer({
         )}
       </main>
       {showFinale && <SiteFooter />}
+
+      {quizOpen && hostedId && (
+        <QuizDialog
+          deck={deck}
+          shareUrl={`${window.location.origin}/w/${hostedId}`}
+          onClose={(best) => {
+            setQuizOpen(false);
+            setQuizBest(best);
+          }}
+        />
+      )}
 
       <ConfirmDialog
         open={confirmForget}
