@@ -3,6 +3,7 @@ import { generateDeterministicNarrative } from '@/lib/narrative/deterministic';
 import type { DateOrder, ParseMeta, PrivacyOptions } from '@/lib/parsers/types';
 import { applyPrivacyMask, parseWhatsAppChat } from '@/lib/parsers/whatsapp';
 import type { DeckJSON, HighSignalSlices, RoastLevel } from '@/lib/schema/deck';
+import { resolveNames, summarizePeople, type NameMap, type PersonSummary } from '@/lib/people/names';
 
 export interface BuildDeckOptions {
   text: string;
@@ -10,12 +11,16 @@ export interface BuildDeckOptions {
   dateOrder?: DateOrder;
   roastLevel?: RoastLevel;
   privacy?: PrivacyOptions;
+  /** Names chosen in the "Who's who" step (raw -> display; equal values merge). */
+  names?: NameMap;
 }
 
 export interface BuildDeckResult {
   deck: DeckJSON;
   parseMeta: ParseMeta;
   slices: HighSignalSlices;
+  /** Everyone in the export by their original names, for the "Who's who" step. */
+  people: PersonSummary[];
 }
 
 export function buildDeckFromWhatsAppText(
@@ -29,9 +34,12 @@ export function buildDeckFromWhatsAppText(
   });
 
   const privacy = options.privacy ?? { aliasNames: false, stripPii: true };
+  // Phone-number "names" become Member 1, 2… when phones are hidden, unless renamed.
+  const people = summarizePeople(rawParsed, privacy.stripPii);
   const masked = applyPrivacyMask(rawParsed, {
     aliasNames: privacy.aliasNames,
     stripPii: privacy.stripPii,
+    names: resolveNames(people, options.names),
   });
 
   onProgress?.('analyzing');
@@ -77,5 +85,6 @@ export function buildDeckFromWhatsAppText(
     deck,
     parseMeta: masked.meta,
     slices: analytics.slices,
+    people,
   };
 }

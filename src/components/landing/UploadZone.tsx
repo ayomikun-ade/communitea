@@ -16,6 +16,8 @@ import {
   type BrewPhase,
   type Bubble,
 } from './BrewingLoader';
+import { WhosWho } from './WhosWho';
+import type { NameMap } from '@/lib/people/names';
 
 /** Shortest time the brewing cup stays up, so a fast parse doesn't just flash it. */
 const MIN_BREW_MS = 900;
@@ -47,7 +49,8 @@ export function UploadZone() {
 
   /** Pour a few of the chat's messages into the cup, then open the story. */
   const finish = async (result: BuildDeckResult) => {
-    saveActiveDeck(result);
+    // The people list (original names, phone numbers) is only for Who's who: not stored.
+    saveActiveDeck({ deck: result.deck, parseMeta: result.parseMeta, slices: result.slices });
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       router.push('/studio');
       return;
@@ -73,10 +76,27 @@ export function UploadZone() {
     result: BuildDeckResult;
   } | null>(null);
 
+  // "Who's who": names are fixed after the first read, then the chat is read again with
+  // them, so every count and the AI story use the right names.
+  const [whosWho, setWhosWho] = useState<{
+    text: string;
+    fileName: string;
+    dateOrder: DateOrder;
+    result: BuildDeckResult;
+  } | null>(null);
+
+  const askWhosWho = (pending: NonNullable<typeof whosWho>) => {
+    setBrew(null);
+    brewStartRef.current = 0;
+    setStatus('idle');
+    setWhosWho(pending);
+  };
+
   const runPipeline = async (
     text: string,
     fileName: string,
-    overrideDateOrder: DateOrder = 'auto'
+    overrideDateOrder: DateOrder = 'auto',
+    names?: NameMap
   ) => {
     setErrorMsg(null);
     setStatus('parsing');
@@ -92,6 +112,7 @@ export function UploadZone() {
             dateOrder: overrideDateOrder,
             roastLevel,
             privacy: { aliasNames, stripPii },
+            names,
           },
           (stage) => setStatus(stage)
         )
@@ -126,6 +147,7 @@ export function UploadZone() {
             dateOrder: overrideDateOrder,
             roastLevel,
             privacy: { aliasNames, stripPii },
+            names,
           });
         });
       } else {
@@ -141,6 +163,12 @@ export function UploadZone() {
         return;
       }
 
+      // Second read (names chosen): straight to the story.
+      if (names) {
+        await finish(result);
+        return;
+      }
+
       if (result.parseMeta.dateOrderAmbiguous && overrideDateOrder === 'auto') {
         setBrew(null);
         brewStartRef.current = 0;
@@ -149,7 +177,7 @@ export function UploadZone() {
         return;
       }
 
-      await finish(result);
+      askWhosWho({ text, fileName, dateOrder: overrideDateOrder, result });
     } catch (err) {
       setBrew(null);
       setStatus('error');
@@ -361,9 +389,9 @@ export function UploadZone() {
                 <button
                   type="button"
                   onClick={() => {
-                    const { result } = pendingAmbiguous;
+                    const { text, fileName, result } = pendingAmbiguous;
                     setPendingAmbiguous(null);
-                    void finish(result);
+                    askWhosWho({ text, fileName, dateOrder: 'DMY', result });
                   }}
                   className="rounded-full bg-acid px-3.5 py-1.5 text-xs font-black text-ink"
                 >
@@ -384,6 +412,21 @@ export function UploadZone() {
             </div>
           </div>
         </div>
+      )}
+
+      {whosWho && (
+        <WhosWho
+          groupName={whosWho.result.deck.meta.groupName}
+          people={whosWho.result.people}
+          aliasNames={aliasNames}
+          onBack={() => setWhosWho(null)}
+          onConfirm={(names) => {
+            const { text, fileName, dateOrder, result } = whosWho;
+            setWhosWho(null);
+            if (Object.keys(names).length > 0) void runPipeline(text, fileName, dateOrder, names);
+            else void finish(result);
+          }}
+        />
       )}
 
       {brew && (

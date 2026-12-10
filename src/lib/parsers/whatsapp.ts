@@ -329,15 +329,26 @@ export function parseWhatsAppChat(
   };
 }
 
-export function applyPrivacyMask(result: ParseResult, options: PrivacyOptions): ParseResult {
-  if (!options.aliasNames && !options.stripPii) {
+/**
+ * Applies the user's name choices (`names`: raw -> display, where two raw names with the
+ * same display name are merged), then aliases and link/phone scrubbing. Runs before any
+ * counting, so merged people are counted as one.
+ */
+export function applyPrivacyMask(
+  result: ParseResult,
+  options: PrivacyOptions & { names?: Record<string, string> }
+): ParseResult {
+  const names = options.names ?? {};
+  const renaming = Object.keys(names).length > 0;
+  if (!options.aliasNames && !options.stripPii && !renaming) {
     return result;
   }
 
   const aliasMap = new Map<string, string>();
   let aliasCounter = 1;
 
-  const getAlias = (name: string): string => {
+  const getAlias = (raw: string): string => {
+    const name = names[raw] ?? raw;
     if (!options.aliasNames) return name;
     const existing = aliasMap.get(name);
     if (existing) return existing;
@@ -375,11 +386,18 @@ export function applyPrivacyMask(result: ParseResult, options: PrivacyOptions): 
     question: scrubText(p.question),
   }));
 
-  const departedMembers = result.departedMembers.map((d) => getAlias(d));
+  const departedMembers = [...new Set(result.departedMembers.map((d) => getAlias(d)))];
+
+  const systemEvents = result.systemEvents.map((e) => ({
+    ...e,
+    actor: e.actor === undefined ? undefined : getAlias(e.actor),
+    target: e.target === undefined ? undefined : getAlias(e.target),
+  }));
 
   return {
     ...result,
     messages,
+    systemEvents,
     renames,
     polls,
     departedMembers,

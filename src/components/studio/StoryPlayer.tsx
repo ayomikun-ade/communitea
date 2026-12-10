@@ -30,6 +30,7 @@ import { SLIDE_DURATIONS, storySlides } from './slides';
 import { StoryStage } from './StoryStage';
 import { SlideWipe, WIPE_IN_MS, WIPE_OUT_MS, type WipePhase } from './SlideWipe';
 import { ShareStudio } from './ShareStudio';
+import { PeopleEditor } from './PeopleEditor';
 import { Logo } from '@/components/landing/Header';
 import { SiteFooter } from '@/components/brand/SiteFooter';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -46,12 +47,13 @@ const CHECKOUT_PARAMS = ['reference', 'trxref', 'checkout_ref'];
 
 export function StoryPlayer({
   initialDeck,
-  slices,
+  slices: initialSlices,
   hostedId,
   readOnly = false,
   isDemo = false,
 }: StoryPlayerProps) {
   const [deck, setDeck] = useState<DeckJSON>(initialDeck);
+  const [slices, setSlices] = useState<HighSignalSlices | undefined>(initialSlices);
   const [pass, setPass] = useState<ProPass | null>(null);
   const [slideIdx, setSlideIdx] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
@@ -441,7 +443,7 @@ export function StoryPlayer({
                   className="inline-flex items-center gap-1.5 text-[11px] font-bold text-cream/50 hover:text-cream"
                 >
                   <Pencil className="h-3 w-3" />
-                  {editing ? 'Done editing' : 'Edit group name & tagline'}
+                  {editing ? 'Done editing' : 'Edit names & tagline'}
                 </button>
                 {editing && (
                   <div className="w-full space-y-2 rounded-3xl border border-cream/10 bg-navy p-4">
@@ -470,6 +472,14 @@ export function StoryPlayer({
                       placeholder="Tagline"
                       rows={2}
                       className="w-full resize-none rounded-2xl border border-cream/15 bg-ink px-4 py-2 text-xs text-cream outline-none focus:border-acid"
+                    />
+                    <PeopleEditor
+                      deck={deck}
+                      slices={slices}
+                      onApply={(d, s) => {
+                        setDeck(d);
+                        setSlices(s);
+                      }}
                     />
                   </div>
                 )}
