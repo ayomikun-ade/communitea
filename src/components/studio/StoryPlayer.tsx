@@ -24,6 +24,7 @@ import { chatFingerprint } from '@/lib/pro/fingerprint';
 import { loadPass, savePass, takePendingCheckout, type ProPass } from '@/lib/pro/client';
 import { clearActiveDeck, saveActiveDeck } from '@/lib/store/deck-session';
 import { AnimateNumbersContext } from '@/components/poster/CountUp';
+import { PlaybackContext } from '@/components/poster/SlidePosition';
 import { StorySlide } from './StorySlide';
 import { SLIDE_DURATIONS, storySlides } from './slides';
 import { StoryStage } from './StoryStage';
@@ -60,6 +61,7 @@ export function StoryPlayer({
   const [held, setHeld] = useState(false); // press-and-hold on the slide
   const [checkoutNotice, setCheckoutNotice] = useState<string | null>(null);
   const [confirmForget, setConfirmForget] = useState(false);
+  const [reading, setReading] = useState(false); // a slide has something open to read
   // The slide on screen trails slideIdx by the first half of the stripe wipe, so the swap
   // happens while the stripes cover the stage.
   const [shownIdx, setShownIdx] = useState(0);
@@ -174,7 +176,11 @@ export function StoryPlayer({
 
   // Auto-advance. Pausing (button, hold, editing) keeps the time left on the slide
   // instead of restarting it, so it stays in step with the progress bar animation.
-  const running = !isPaused && !held && !showFinale && !editing && !confirmForget;
+  const running = !isPaused && !held && !reading && !showFinale && !editing && !confirmForget;
+  const playback = useMemo(
+    () => ({ paused: isPaused, togglePause: () => setIsPaused((p) => !p), setReading }),
+    [isPaused]
+  );
   const remainingRef = useRef(duration);
   useEffect(() => {
     remainingRef.current = duration; // new slide: full duration
@@ -240,7 +246,10 @@ export function StoryPlayer({
       {/* Studio Top Bar */}
       <header className="border-b border-cream/10 bg-ink/85 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-          <Link href="/" className="inline-flex items-center gap-2 transition-opacity hover:opacity-80">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 transition-opacity hover:opacity-80"
+          >
             <ArrowLeft className="h-4 w-4 text-cream/60" />
             <Logo size="sm" />
           </Link>
@@ -278,7 +287,11 @@ export function StoryPlayer({
                   : 'border-cream/20 text-cream/70 hover:bg-cream/10'
               }`}
             >
-              {isAudioOn ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+              {isAudioOn ? (
+                <Volume2 className="h-3.5 w-3.5" />
+              ) : (
+                <VolumeX className="h-3.5 w-3.5" />
+              )}
               <span className="hidden sm:inline">{isAudioOn ? 'Music on' : 'Music off'}</span>
             </button>
 
@@ -363,10 +376,12 @@ export function StoryPlayer({
 
             {/* The slide: tap / swipe / hold like a story */}
             <StoryStage onPrev={goPrev} onNext={goNext} onHoldChange={setHeld}>
-              <div className={`anim-live relative h-full w-full ${running ? '' : 'anim-paused'}`}>
+              <div className="anim-live relative h-full w-full">
                 <AnimateNumbersContext.Provider value>
-                  {/* Keyed so every slide mounts fresh and its entrances replay. */}
-                  <StorySlide key={shownIdx} deck={deck} slideIndex={shownIdx} />
+                  <PlaybackContext.Provider value={playback}>
+                    {/* Keyed so every slide mounts fresh and its entrances replay. */}
+                    <StorySlide key={shownIdx} deck={deck} slideIndex={shownIdx} />
+                  </PlaybackContext.Provider>
                 </AnimateNumbersContext.Provider>
                 {wipe && <SlideWipe phase={wipe.phase} dir={wipe.dir} run={wipe.run} />}
               </div>
@@ -378,7 +393,7 @@ export function StoryPlayer({
               }`}
               aria-hidden={slideIdx !== 0}
             >
-              Tap right for next · left to go back · hold to pause
+              Tap right for next · left to go back · hold or ⏸ to pause
             </p>
 
             {/* Playback Controls */}
@@ -404,7 +419,7 @@ export function StoryPlayer({
                   {isPaused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
                 </button>
                 <span className="font-mono-code text-xs text-cream/60">
-                  {held || isPaused ? 'Paused' : `${slideIdx + 1} / ${totalSlides}`}
+                  {running ? `${slideIdx + 1} / ${totalSlides}` : 'Paused'}
                 </span>
               </div>
 
@@ -434,7 +449,10 @@ export function StoryPlayer({
                       type="text"
                       value={deck.meta.groupName}
                       onChange={(e) =>
-                        setDeck((prev) => ({ ...prev, meta: { ...prev.meta, groupName: e.target.value } }))
+                        setDeck((prev) => ({
+                          ...prev,
+                          meta: { ...prev.meta, groupName: e.target.value },
+                        }))
                       }
                       aria-label="Group name"
                       placeholder="Group name"

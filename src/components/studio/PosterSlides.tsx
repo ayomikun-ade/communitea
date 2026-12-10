@@ -1,6 +1,13 @@
 'use client';
 
-import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import {
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { Send } from '@/components/ui/icons';
 import type { CaptionSlide, DeckJSON } from '@/lib/schema/deck';
 import { AwardIcon } from '@/components/poster/AwardIcon';
@@ -8,7 +15,7 @@ import { CountUp } from '@/components/poster/CountUp';
 import { EmojiArt } from '@/components/poster/EmojiArt';
 import { sanitizeDeckForDisplay } from '@/lib/text/emoji';
 import { C, Orbits, Squiggle, Starburst, TapeBand } from '@/components/poster/motifs';
-import { OnCobaltContext, StoryBar } from '@/components/poster/SlidePosition';
+import { OnCobaltContext, PlaybackContext, StoryBar } from '@/components/poster/SlidePosition';
 import { Letters, letterCount } from '@/components/poster/Letters';
 import { storySlides, type SlideId } from './slides';
 
@@ -1454,6 +1461,13 @@ function MvpSlide({ deck, p }: SP) {
 function ChaosFilesSlide({ deck, p }: SP) {
   const files = deck.narrative.chaosHighlights.slice(0, 5);
   const [open, setOpen] = useState<number | null>(null);
+  // Hold the story while a file is open, so it never moves on mid-read.
+  const setReading = useContext(PlaybackContext)?.setReading;
+  useEffect(() => {
+    if (!setReading) return;
+    setReading(open !== null);
+    return () => setReading(false);
+  }, [open, setReading]);
   return (
     <>
       <span
