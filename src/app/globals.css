@@ -167,10 +167,6 @@ body {
   .anim-live [data-anim='fade'] { animation-name: enter-fade; animation-duration: 900ms; animation-timing-function: ease-out; }
   .anim-live [data-anim='letter'] { animation-name: enter-letter; animation-timing-function: var(--spring-pop); }
 
-  /* Holding or pausing the story freezes entrances mid-flight, like the slide itself. */
-  .anim-paused [data-anim] {
-    animation-play-state: paused;
-  }
 }
 
 /* Split headline: each word stays whole; each letter can move on its own. */
@@ -183,23 +179,23 @@ body {
 }
 
 /* ------------------------------------------------------------------ */
-/* Slide change: coloured stripes sweep across, alternating sides      */
+/* Slide change: columns drop from the top and rise from the bottom    */
 /* ------------------------------------------------------------------ */
-@keyframes stripe-in-left {
-  from { translate: -101% 0; }
+@keyframes column-in-top {
+  from { translate: 0 -101%; }
   to { translate: 0 0; }
 }
-@keyframes stripe-in-right {
-  from { translate: 101% 0; }
+@keyframes column-in-bottom {
+  from { translate: 0 101%; }
   to { translate: 0 0; }
 }
-@keyframes stripe-out-left {
+@keyframes column-out-top {
   from { translate: 0 0; }
-  to { translate: -101% 0; }
+  to { translate: 0 -101%; }
 }
-@keyframes stripe-out-right {
+@keyframes column-out-bottom {
   from { translate: 0 0; }
-  to { translate: 101% 0; }
+  to { translate: 0 101%; }
 }
 
 /* ------------------------------------------------------------------ */
