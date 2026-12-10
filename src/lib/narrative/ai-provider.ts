@@ -1,11 +1,12 @@
 import { DeckNarrativeSchema, type DeckNarrative } from '@/lib/schema/deck';
 import { generateDeterministicNarrative } from './deterministic';
 import type { NarrativeInput } from './types';
+import { callClaude, CLAUDE_MODEL } from './claude';
 
 /**
  * Model IDs. Providers retire models on a schedule (gemini-2.0-flash shut down on
  * 1 Jun 2026; gpt-4o-mini retires 14 Jan 2027), so these can be overridden per deploy
- * with GEMINI_MODEL / OPENAI_MODEL without a code change.
+ * with GEMINI_MODEL / OPENAI_MODEL / ANTHROPIC_MODEL without a code change.
  * Defaults checked against the providers' model pages on 8 Dec 2026.
  */
 const GEMINI_MODEL = () => process.env.GEMINI_MODEL?.trim() || 'gemini-3.5-flash-lite';
@@ -223,13 +224,21 @@ export function groundNarrative(narrative: DeckNarrative, input: NarrativeInput)
 }
 
 export async function generateAiNarrative(input: NarrativeInput): Promise<AiNarrativeResult> {
+  const anthropicKey = process.env.ANTHROPIC_API_KEY?.trim();
   const geminiKey = process.env.GEMINI_API_KEY?.trim();
   const openaiKey = process.env.OPENAI_API_KEY?.trim();
   const prompt = buildPrompt(input);
 
   // Try each configured provider in turn; failures are logged (a retired model or bad key
   // otherwise looks like "the AI isn't available" forever) and fall through.
+  // Claude goes first when its key is set; Gemini and OpenAI stay as backups.
   const attempts: { name: string; run: () => Promise<unknown> }[] = [];
+  if (anthropicKey) {
+    attempts.push({
+      name: CLAUDE_MODEL(),
+      run: () => callClaude(prompt, anthropicKey, AI_TIMEOUT_MS),
+    });
+  }
   if (geminiKey) attempts.push({ name: GEMINI_MODEL(), run: () => callGemini(prompt, geminiKey) });
   if (openaiKey) attempts.push({ name: OPENAI_MODEL(), run: () => callOpenAI(prompt, openaiKey) });
 

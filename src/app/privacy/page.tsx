@@ -94,10 +94,10 @@ export default function PrivacyPage() {
             <strong>Crosspoint</strong> processes payments.
           </li>
           <li>
-            <strong>Google (Gemini API)</strong> writes the AI roast, with{' '}
-            <strong>OpenAI</strong> as a backup. We use their paid APIs, under which they do not
-            use your data to train their models. They may keep it for a limited time to detect
-            abuse, under their own terms.
+            <strong>Anthropic (Claude API)</strong> writes the AI roast, with{' '}
+            <strong>Google (Gemini API)</strong> and <strong>OpenAI</strong> as backups. We use
+            their paid APIs, under which they do not use your data to train their models. They may
+            keep it for a limited time to detect abuse, under their own terms.
           </li>
         </List>
         <p>
