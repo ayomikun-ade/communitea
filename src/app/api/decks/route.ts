@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { rateLimited } from '@/lib/rate-limit';
+import { BodyTooLargeError, readJson, TOO_LARGE } from '@/lib/http';
 import { z } from 'zod';
 import { DeckJSONSchema } from '@/lib/schema/deck';
 import { deckStorage } from '@/lib/storage';
@@ -18,7 +19,7 @@ export async function POST(req: Request) {
   if (limited) return limited;
 
   try {
-    const body = await req.json();
+    const body = await readJson(req);
     const parsed = PublishDeckSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
@@ -40,7 +41,8 @@ export async function POST(req: Request) {
       deleteToken: saved.deleteToken,
       expiresAt: saved.expiresAt,
     });
-  } catch {
+  } catch (err) {
+    if (err instanceof BodyTooLargeError) return TOO_LARGE();
     return NextResponse.json({ error: 'Failed to publish deck' }, { status: 500 });
   }
 }

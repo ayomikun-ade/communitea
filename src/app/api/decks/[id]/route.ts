@@ -23,7 +23,8 @@ export async function DELETE(
 ) {
   const { id } = await context.params;
   const url = new URL(req.url);
-  const token = url.searchParams.get('token') ?? req.headers.get('x-delete-token') ?? '';
+  // Header first; the ?token= form is still accepted from older pages.
+  const token = req.headers.get('x-delete-token') ?? url.searchParams.get('token') ?? '';
   if (!token) {
     return NextResponse.json({ error: 'Missing delete token' }, { status: 401 });
   }

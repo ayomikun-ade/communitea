@@ -218,10 +218,11 @@ export function ShareStudio({
     setDeleting(true);
     setPublishError(null);
     try {
-      const res = await fetch(
-        `/api/decks/${published.id}?token=${encodeURIComponent(published.deleteToken)}`,
-        { method: 'DELETE' }
-      );
+      // In a header, not the URL, so the token never lands in server logs.
+      const res = await fetch(`/api/decks/${published.id}`, {
+        method: 'DELETE',
+        headers: { 'x-delete-token': published.deleteToken },
+      });
       if (res.ok || res.status === 404) {
         savePublishedLink(fingerprint, null);
         setPublished(null);

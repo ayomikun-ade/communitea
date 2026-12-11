@@ -178,11 +178,10 @@ export function QuizDialog({ deck, shareUrl, onClose }: QuizDialogProps) {
       }
       // Computers (and phones without a share sheet): copy, then open WhatsApp.
       const copied = await copyText();
-      const win = window.open(
-        `https://wa.me/?text=${encodeURIComponent(shareText)}`,
-        '_blank',
-        'noopener,noreferrer'
-      );
+      // No 'noopener' feature string: with it, window.open always returns null, so we
+      // couldn't tell whether the tab opened. Cut the link back to us by hand instead.
+      const win = window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, '_blank');
+      if (win) win.opener = null;
       setNotice(
         copied
           ? win

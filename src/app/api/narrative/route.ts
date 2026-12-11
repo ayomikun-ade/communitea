@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { rateLimited } from '@/lib/rate-limit';
+import { BodyTooLargeError, readJson, TOO_LARGE } from '@/lib/http';
 import { z } from 'zod';
 import {
   DeckLexiconSchema,
@@ -47,7 +48,7 @@ export async function POST(req: Request) {
   if (limited) return limited;
 
   try {
-    const body = await req.json();
+    const body = await readJson(req);
     const parsed = NarrativeRequestSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
@@ -77,7 +78,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ ...result, roastsLeft: left + 1 });
     }
     return NextResponse.json({ ...result, roastsLeft: left });
-  } catch {
+  } catch (err) {
+    if (err instanceof BodyTooLargeError) return TOO_LARGE();
     return NextResponse.json({ error: 'Failed to generate narrative' }, { status: 500 });
   }
 }

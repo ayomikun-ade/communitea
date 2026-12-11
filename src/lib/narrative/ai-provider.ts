@@ -25,7 +25,31 @@ function spread<T>(items: T[], max: number): T[] {
   return Array.from({ length: max }, (_, i) => items[Math.floor(i * step)]);
 }
 
-function buildPrompt(input: NarrativeInput): string {
+const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max)}…` : text);
+
+/** Caps every free-text field, so an oversized request can't run up the AI bill. */
+function clipInput(input: NarrativeInput): NarrativeInput {
+  const snip = <T extends { sender: string; text: string }>(m: T): T => ({
+    ...m,
+    sender: clip(m.sender, 60),
+    text: clip(m.text, 500),
+  });
+  const s = input.slices;
+  return {
+    ...input,
+    groupName: clip(input.groupName, 80),
+    slices: {
+      ...s,
+      loudestDaysSnippets: s.loudestDaysSnippets.map(snip),
+      loudestHoursSnippets: s.loudestHoursSnippets.map(snip),
+      stratifiedSamples: s.stratifiedSamples.map(snip),
+      longestMessages: s.longestMessages.map((m) => ({ ...snip(m), text: clip(m.text, 1200) })),
+    },
+  };
+}
+
+function buildPrompt(raw: NarrativeInput): string {
+  const input = clipInput(raw);
   const toneGuide =
     input.roastLevel === 'wholesome'
       ? 'Warm, celebratory, affectionate, and hype-filled.'
