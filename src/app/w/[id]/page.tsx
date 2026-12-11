@@ -4,7 +4,7 @@ import { getDemoDeck } from '@/lib/demo/demos';
 import { deckStorage } from '@/lib/storage';
 import type { DeckJSON } from '@/lib/schema/deck';
 import { StoryPlayer } from '@/components/studio/StoryPlayer';
-import { BuiltBy } from '@/components/brand/SiteFooter';
+import { BuiltBy, TipLink } from '@/components/brand/SiteFooter';
 import { stripEmoji } from '@/lib/text/emoji';
 
 async function resolveHostedDeck(
@@ -78,7 +78,10 @@ export default async function HostedDeckPage({ params }: { params: Promise<{ id:
             Make your own
           </Link>
         </div>
-        <BuiltBy className="mt-6 text-xs" />
+        <div className="mt-6 flex gap-5 text-xs">
+          <BuiltBy />
+          <TipLink />
+        </div>
       </div>
     );
   }

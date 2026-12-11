@@ -27,7 +27,18 @@ const PROGRESSION: { root: number; chord: number[] }[] = [
 
 // Log drum: step in bar → semitones above the bar's root
 const LOG_PATTERN: Record<number, number> = { 0: 0, 3: 0, 6: 7, 8: 0, 10: 10, 11: 12, 14: 7 };
-const LOG_FILL: Record<number, number> = { 0: 0, 3: 0, 6: 7, 8: 0, 10: 12, 11: 10, 12: 7, 13: 5, 14: 3, 15: 0 };
+const LOG_FILL: Record<number, number> = {
+  0: 0,
+  3: 0,
+  6: 7,
+  8: 0,
+  10: 12,
+  11: 10,
+  12: 7,
+  13: 5,
+  14: 3,
+  15: 0,
+};
 const SHAKER_ACCENT = [0.32, 0.12, 0.55, 0.16];
 const PERC_STEPS = new Set([2, 7, 13]);
 const STAB_STEPS: Record<number, number> = { 0: 1.6, 7: 0.35, 10: 0.45 }; // step → length (s)
@@ -133,7 +144,14 @@ function logDrum(bus: Bus, t: number, note: number, level: number) {
 function noiseHit(
   bus: Bus,
   t: number,
-  opts: { type: BiquadFilterType; freq: number; q?: number; level: number; decay: number; reverb?: number }
+  opts: {
+    type: BiquadFilterType;
+    freq: number;
+    q?: number;
+    level: number;
+    decay: number;
+    reverb?: number;
+  }
 ) {
   const { ctx } = bus;
   const src = ctx.createBufferSource();
@@ -160,7 +178,14 @@ function clap(bus: Bus, t: number, level: number) {
   [0, 0.011, 0.022].forEach((d) =>
     noiseHit(bus, t + d, { type: 'bandpass', freq: 1500, q: 1.1, level: level * 0.7, decay: 0.03 })
   );
-  noiseHit(bus, t + 0.03, { type: 'bandpass', freq: 1300, q: 0.9, level, decay: 0.18, reverb: 0.6 });
+  noiseHit(bus, t + 0.03, {
+    type: 'bandpass',
+    freq: 1300,
+    q: 0.9,
+    level,
+    decay: 0.18,
+    reverb: 0.6,
+  });
 }
 
 function woodblock(bus: Bus, t: number, freq: number, level: number) {
@@ -272,6 +297,7 @@ export class RecapSynth {
   private step = 0;
   private nextTime = 0;
   private playing = false;
+  private unlockCleanup: (() => void) | null = null;
 
   public get isPlaying(): boolean {
     return this.playing;
@@ -291,7 +317,10 @@ export class RecapSynth {
       this.master.connect(this.ctx.destination);
       this.bus = createBus(this.ctx, this.master);
     }
-    if (this.ctx.state === 'suspended') void this.ctx.resume();
+    if (this.ctx.state === 'suspended') {
+      void this.ctx.resume();
+      this.resumeOnFirstGesture();
+    }
 
     const ctx = this.ctx;
     const master = this.master!;
@@ -317,8 +346,27 @@ export class RecapSynth {
     this.timer = setInterval(schedule, 25);
   }
 
+  /**
+   * Browsers keep audio muted until the visitor interacts with the page. When autoplay was
+   * blocked, start the sound on the first tap, click or key press instead.
+   */
+  private resumeOnFirstGesture(): void {
+    if (this.unlockCleanup || typeof window === 'undefined') return;
+    const events = ['pointerdown', 'keydown', 'touchend'] as const;
+    const unlock = () => {
+      this.unlockCleanup?.();
+      if (this.playing && this.ctx?.state === 'suspended') void this.ctx.resume();
+    };
+    events.forEach((e) => window.addEventListener(e, unlock, { capture: true }));
+    this.unlockCleanup = () => {
+      events.forEach((e) => window.removeEventListener(e, unlock, { capture: true }));
+      this.unlockCleanup = null;
+    };
+  }
+
   public stop(): void {
     this.playing = false;
+    this.unlockCleanup?.();
     if (this.timer) {
       clearInterval(this.timer);
       this.timer = null;

@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/icons';
 import type { DeckJSON, HighSignalSlices } from '@/lib/schema/deck';
 import { stripEmoji } from '@/lib/text/emoji';
+import { TipLink } from '@/components/brand/SiteFooter';
 import { formatWhatsAppReceipt } from '@/lib/export/whatsapp-receipt';
 import { exportNodeToPng, type ExportAspectRatio } from '@/lib/export/png-exporter';
 import type { DeckTTL } from '@/lib/storage/types';
@@ -724,11 +725,11 @@ export function ShareStudio({
                       I understand Pro sends data off my device.{' '}
                       <strong className="text-cream">AI roast:</strong> a sample of messages from
                       this chat, including names unless I aliased them, is sent to an AI provider
-                      (Google Gemini or OpenAI) to write the awards and highlights.{' '}
-                      <strong className="text-cream">Shareable link:</strong> the finished deck,
-                      including names and quoted messages, is stored on LetsRecap&apos;s servers until
-                      the link expires or I delete it. My raw chat file is never uploaded. I agree
-                      to the{' '}
+                      (Anthropic Claude, with Google Gemini or OpenAI as backups) to write the
+                      awards and highlights. <strong className="text-cream">Shareable link:</strong>{' '}
+                      the finished deck, including names and quoted messages, is stored on
+                      LetsRecap&apos;s servers until the link expires or I delete it. My raw chat
+                      file is never uploaded. I agree to the{' '}
                       <a
                         href="/terms"
                         target="_blank"
@@ -811,6 +812,7 @@ export function ShareStudio({
             </section>
           </>
         )}
+        <TipLink card />
       </div>
 
       {/* Off-screen slides for the story pack export */}
@@ -961,7 +963,8 @@ function ProUnlocked({
         <p className="mt-2 text-[11px] text-rose-200">{aiError}</p>
       )}
       <p className="mt-2 text-[11px] text-cream/45">
-        Sends a sample of messages to Google Gemini or OpenAI, as agreed at checkout.
+        Sends a sample of messages to an AI provider (Anthropic, Google or OpenAI), as agreed at
+        checkout.
         {roastsLeft !== null &&
           ` ${roastsLeft} AI ${roastsLeft === 1 ? 'roast' : 'roasts'} left on this pass.`}
       </p>

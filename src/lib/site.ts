@@ -7,6 +7,8 @@ export const SITE = {
     (process.env.NODE_ENV === 'production' ? 'https://letsrecap.xyz' : 'http://localhost:3000')
   ).replace(/\/$/, ''),
   creator: { name: 'Ayomikun', url: 'https://www.ayomikun.me/' },
+  /** Tip jar, linked from the footer and the end of every story. */
+  tipUrl: 'https://buymeamalt.com/@ayomikunade',
   /** Optional support inbox. Without it, contact links go to the creator's website. */
   supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || null,
   legalUpdated: '10 December 2026',

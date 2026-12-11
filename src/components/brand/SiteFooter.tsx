@@ -20,10 +20,38 @@ export function SiteFooter({ tagline }: { tagline?: string }) {
           <Link href="/terms" className="text-cream/60 transition-colors hover:text-cream">
             Terms &amp; refunds
           </Link>
+          <TipLink />
           <BuiltBy />
         </nav>
       </div>
     </footer>
+  );
+}
+
+/** "Buy me a malt" tip link. `card` is the boxed version used under the share panels. */
+export function TipLink({ card = false, className = '' }: { card?: boolean; className?: string }) {
+  if (card) {
+    return (
+      <a
+        href={SITE.tipUrl}
+        target="_blank"
+        rel="noopener"
+        className={`group flex items-center justify-between gap-3 rounded-2xl border border-cream/10 px-4 py-3 text-xs transition-colors hover:border-acid/60 ${className}`}
+      >
+        <span className="text-cream/60">Enjoyed your recap? LetsRecap is built by one person.</span>
+        <span className="shrink-0 font-bold text-acid group-hover:underline">Buy me a malt</span>
+      </a>
+    );
+  }
+  return (
+    <a
+      href={SITE.tipUrl}
+      target="_blank"
+      rel="noopener"
+      className={`text-cream/60 transition-colors hover:text-cream ${className}`}
+    >
+      Buy me a <span className="font-bold text-acid">malt</span>
+    </a>
   );
 }
 

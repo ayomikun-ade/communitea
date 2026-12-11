@@ -46,6 +46,9 @@ interface StoryPlayerProps {
   isDemo?: boolean;
 }
 
+/** Set when the visitor turns the music off, so it stays off next time. */
+const MUSIC_OFF_KEY = 'communitea:music-off';
+
 const CHECKOUT_PARAMS = ['reference', 'trxref', 'checkout_ref'];
 
 export function StoryPlayer({
@@ -140,6 +143,15 @@ export function StoryPlayer({
   useEffect(() => {
     const synth = new RecapSynth();
     synthRef.current = synth;
+    // Music is on by default, unless this visitor turned it off before.
+    let musicOff = false;
+    try {
+      musicOff = localStorage.getItem(MUSIC_OFF_KEY) === '1';
+    } catch {}
+    if (!musicOff) {
+      synth.start();
+      setIsAudioOn(synth.isPlaying);
+    }
     return () => {
       synth.dispose();
     };
@@ -149,6 +161,10 @@ export function StoryPlayer({
     if (!synthRef.current) return;
     const playing = synthRef.current.toggle();
     setIsAudioOn(playing);
+    try {
+      if (playing) localStorage.removeItem(MUSIC_OFF_KEY);
+      else localStorage.setItem(MUSIC_OFF_KEY, '1');
+    } catch {}
   };
 
   const goNext = useCallback(() => {
