@@ -158,6 +158,41 @@ export function Orbits({ className = '', anim }: { className?: string; anim?: st
   );
 }
 
+/**
+ * Two cassette reels joined by tape: a small decorative mark for slide footers (it
+ * replaced a paper-plane icon that people took for a share button). The reels turn
+ * slowly in the live story; thumbnails and exports show them still.
+ */
+export function TapeReels({ color, className = '' }: { color: string; className?: string }) {
+  const reel = (cx: number) => (
+    <g className="reel-turn">
+      <circle cx={cx} cy="10" r="7.5" stroke={color} strokeWidth="2" fill="none" />
+      <circle cx={cx} cy="10" r="2.6" fill={color} />
+      {/* Short teeth around the hub, like a real cassette reel. */}
+      {[0, 60, 120, 180, 240, 300].map((a) => (
+        <line
+          key={a}
+          x1={cx}
+          y1="7.2"
+          x2={cx}
+          y2="5.6"
+          stroke={color}
+          strokeWidth="1.4"
+          strokeLinecap="round"
+          transform={`rotate(${a} ${cx} 10)`}
+        />
+      ))}
+    </g>
+  );
+  return (
+    <svg viewBox="0 0 40 20" className={`h-5 w-10 shrink-0 ${className}`} aria-hidden fill="none">
+      <path d="M8 17.5 H32" stroke={color} strokeWidth="1.6" strokeLinecap="round" opacity="0.6" />
+      {reel(9)}
+      {reel(31)}
+    </svg>
+  );
+}
+
 export function Squiggle({ className = '', color }: { className?: string; color: string }) {
   return (
     <svg viewBox="0 0 200 200" className={`absolute ${className}`} aria-hidden fill="none">

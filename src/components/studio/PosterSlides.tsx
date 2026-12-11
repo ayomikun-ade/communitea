@@ -8,7 +8,6 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
-import { Send } from '@/components/ui/icons';
 import type { CaptionSlide, DeckJSON, LeaderboardEntry, VersusStat } from '@/lib/schema/deck';
 import { deckTitle, duoPair, isDuoDeck } from '@/lib/deck/kind';
 import { formatMins } from '@/lib/narrative/deterministic';
@@ -16,7 +15,7 @@ import { AwardIcon } from '@/components/poster/AwardIcon';
 import { CountUp } from '@/components/poster/CountUp';
 import { EmojiArt } from '@/components/poster/EmojiArt';
 import { sanitizeDeckForDisplay } from '@/lib/text/emoji';
-import { C, Orbits, Squiggle, Starburst, TapeBand } from '@/components/poster/motifs';
+import { C, Orbits, Squiggle, Starburst, TapeBand, TapeReels } from '@/components/poster/motifs';
 import { OnCobaltContext, PlaybackContext, StoryBar } from '@/components/poster/SlidePosition';
 import { Letters, letterCount } from '@/components/poster/Letters';
 import { storySlides, type SlideId } from './slides';
@@ -141,7 +140,7 @@ function CoverSlide({ deck }: { deck: DeckJSON } & V) {
           >
             {meta.dateRange.days} days of receipts →
           </span>
-          <Send className="h-5 w-5" style={{ color: C.cream }} aria-hidden />
+          <TapeReels color={C.cream} />
         </div>
       </div>
     </>
@@ -1810,7 +1809,7 @@ function AwardsSlide({ deck, p, more = false }: SP & { more?: boolean }) {
         {...enter('rise', stagger(600, awards.length, 150))}
       >
         <Pill p={p}>{hasMore ? 'More awards →' : 'Next: your receipt →'}</Pill>
-        <Send className="h-5 w-5" style={{ color: p.fg }} aria-hidden />
+        <TapeReels color={p.fg} />
       </div>
     </>
   );
@@ -2048,7 +2047,7 @@ function ReceiptSlide({ deck }: { deck: DeckJSON }) {
         >
           Share the receipts →
         </span>
-        <Send className="h-5 w-5" style={{ color: C.cream }} aria-hidden />
+        <TapeReels color={C.cream} />
       </div>
     </>
   );

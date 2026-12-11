@@ -152,6 +152,12 @@ body {
     animation-fill-mode: backwards;
     animation-timing-function: var(--spring-soft);
   }
+  /* The little tape reels on the slides turn slowly while the story plays. */
+  .anim-live .reel-turn {
+    animation: reel-spin 3.2s linear infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
   .anim-live [data-anim='pop'] { animation-name: enter-pop; animation-timing-function: var(--spring-pop); }
   .anim-live [data-anim='slam'] { animation-name: enter-slam; animation-timing-function: var(--spring-slam); }
   .anim-live [data-anim='rise'] { animation-name: enter-rise; }
