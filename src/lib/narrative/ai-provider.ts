@@ -128,7 +128,7 @@ function buildPrompt(raw: NarrativeInput): string {
     `  "chaosHighlights": [5 to 7 of the year's most memorable moments, as { "title": "3-6 word title", "description": "1-2 sentences on what happened", "date": "YYYY-MM-DD" }],`,
     duo
       ? `  "awards": [4 to 5 head-to-head awards, each won by exactly one of the two (never both), as { "award": "...", "emoji": "one emoji", "winner": "one name", "reason": "1 sentence" }],`
-      : `  "awards": [6 to 8 awards, as { "award": "...", "emoji": "one emoji", "winner": "member name (or two names joined with &)", "reason": "1 sentence" }],`,
+      : `  "awards": [6 to 8 awards, as { "award": "...", "emoji": "one emoji", "winner": "member name (or two names joined with &)", "reason": "1 sentence" }; one of them is for the fastest replier: the lowest replyMins (median minutes to reply) among members with plenty of messages],`,
     `  "dossiers": [one per member in the leaderboard (max 6), as { "name": "...", "archetype": "2-4 words", "badge": "SHORT TAG, max 8 chars", "bio": "1 sentence", "quote": "a line they actually sent", "words": ["2-3 words or phrases they use a lot"] }],`,
     `  "quotes": [3 to 5 of the funniest lines, as { "author": "...", "text": "exact quote", "date": "YYYY-MM-DD" }],`,
     `  "story": {`,

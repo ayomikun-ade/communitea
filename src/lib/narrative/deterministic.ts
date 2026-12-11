@@ -166,6 +166,27 @@ function duoAwards(input: NarrativeInput): DeckNarrative['awards'] {
   return awards.slice(0, 4);
 }
 
+/**
+ * Group award for whoever answers fastest. Only people with a real share of the chat
+ * count (someone who replied twice, instantly, shouldn't win), and it needs at least
+ * three of them so it means something.
+ */
+function fastestReplier(input: NarrativeInput): DeckNarrative['awards'][number] | null {
+  const minMessages = Math.max(20, Math.round(input.telemetry.totalMessages * 0.03));
+  const ranked = input.leaderboard
+    .filter((m) => m.replyMins !== undefined && m.messages >= minMessages)
+    .sort((a, b) => a.replyMins! - b.replyMins!);
+  if (ranked.length < 3) return null;
+  const [first, second] = ranked;
+  if (first.replyMins === second.replyMins) return null;
+  return {
+    award: input.roastLevel === 'wholesome' ? 'Always There' : 'Fastest Thumbs',
+    emoji: '⚡',
+    winner: first.name,
+    reason: `Usually replies in ${formatMins(first.replyMins!)}. Next fastest: ${second.name}, at ${formatMins(second.replyMins!)}.`,
+  };
+}
+
 /** "under a minute" / "4 min" / "2 hours". */
 export function formatMins(mins: number): string {
   if (mins < 1) return 'under a minute';
@@ -190,6 +211,12 @@ export function generateDeterministicNarrative(input: NarrativeInput): DeckNarra
       winner: mvp.name,
       reason: `Carried ${mvp.pct}% of the entire chat with ${mvp.messages.toLocaleString()} messages.`,
     });
+  }
+
+  // Fastest replier: shown second, since the duo and the lurker have their own slides.
+  if (!duo) {
+    const fast = fastestReplier(input);
+    if (fast) awards.push(fast);
   }
 
   const stickerKing = [...leaderboard].sort((a, b) => b.stickers - a.stickers)[0];

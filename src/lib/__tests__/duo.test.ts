@@ -178,3 +178,34 @@ describe('AI story for a one-to-one chat', () => {
     expect(groundNarrative(ai, input()).story?.versus).toBeUndefined();
   });
 });
+
+describe('Fastest Thumbs (groups)', () => {
+  // Ade posts; Bisi answers in 1 minute, Tolu in 10. Each round is 2 hours apart.
+  const round = (i: number) => {
+    const t = new Date(Date.UTC(2026, 5, 1, 0, 0) + i * 2 * 3_600_000);
+    const at = (mins: number) => {
+      const d = new Date(t.getTime() + mins * 60_000);
+      const p = (n: number) => String(n).padStart(2, '0');
+      return `[${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}, ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}:00]`;
+    };
+    return [`${at(0)} Ade: news?`, `${at(1)} Bisi: yes o`, `${at(11)} Tolu: I dey`];
+  };
+  const text = (rounds: number) =>
+    Array.from({ length: rounds }, (_, i) => round(i))
+      .flat()
+      .join('\n');
+
+  it('goes to the quickest replier with a real share of the chat', () => {
+    const { narrative } = buildDeckFromWhatsAppText({ text: text(30) }).deck;
+    const award = narrative.awards.find((a) => a.award === 'Fastest Thumbs');
+    expect(award?.winner).toBe('Bisi');
+    expect(award?.reason).toContain('Next fastest: ');
+    // Shown on the first awards slide, right after the MVP.
+    expect(narrative.awards.indexOf(award!)).toBe(1);
+  });
+
+  it('is skipped when too few people talk enough', () => {
+    const { narrative } = buildDeckFromWhatsAppText({ text: text(5) }).deck;
+    expect(narrative.awards.some((a) => a.award === 'Fastest Thumbs')).toBe(false);
+  });
+});
