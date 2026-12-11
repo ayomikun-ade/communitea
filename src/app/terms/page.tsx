@@ -8,6 +8,20 @@ import { contactHref, contactLabel, SITE } from '@/lib/site';
 export const metadata: Metadata = {
   title: 'Terms and refunds — LetsRecap',
   description: 'The rules for using LetsRecap and buying a Pro Pass.',
+  alternates: { canonical: '/terms' },
+  openGraph: {
+    title: 'Terms and refunds — LetsRecap',
+    description: 'The rules for using LetsRecap and buying a Pro Pass.',
+    url: '/terms',
+    siteName: 'LetsRecap',
+    images: '/opengraph-image',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Terms and refunds — LetsRecap',
+    description: 'The rules for using LetsRecap and buying a Pro Pass.',
+    images: '/twitter-image',
+  },
 };
 
 export default function TermsPage() {
@@ -19,9 +33,8 @@ export default function TermsPage() {
       intro={
         <>
           <strong>The short version:</strong> use {SITE.name} on chats you&apos;re part of, be kind
-          with what you publish, and remember the roasts are jokes. A Pro Pass is a one-off{' '}
-          {price} payment for one group chat. If you paid and Pro didn&apos;t work, you get your
-          money back.
+          with what you publish, and remember the roasts are jokes. A Pro Pass is a one-off {price}{' '}
+          payment for one group chat. If you paid and Pro didn&apos;t work, you get your money back.
         </>
       }
     >
@@ -50,16 +63,16 @@ export default function TermsPage() {
           <li>Only upload chats you are a member of.</li>
           <li>
             You are responsible for what you share. Don&apos;t use {SITE.name} to harass, shame or
-            expose anyone, or to publish anything unlawful or anything you don&apos;t have the
-            right to share.
+            expose anyone, or to publish anything unlawful or anything you don&apos;t have the right
+            to share.
           </li>
           <li>
-            You keep all rights in your chat and your story. By publishing a link, you let us
-            store and show that story to anyone with the link until it expires or you delete it.
+            You keep all rights in your chat and your story. By publishing a link, you let us store
+            and show that story to anyone with the link until it expires or you delete it.
           </li>
           <li>
-            Stats are calculated from your export, but the roasts, awards and AI captions are
-            jokes, not facts. AI can get things wrong.
+            Stats are calculated from your export, but the roasts, awards and AI captions are jokes,
+            not facts. AI can get things wrong.
           </li>
         </List>
       </Section>
@@ -78,8 +91,8 @@ export default function TermsPage() {
             AI tries that fail don&apos;t count towards the limit.
           </li>
           <li>
-            Kept on the device you paid on. On another device, restore it with the payment
-            reference from your receipt.
+            Kept on the device you paid on. On another device, restore it with the payment reference
+            from your receipt.
           </li>
         </List>
       </Section>
@@ -92,18 +105,17 @@ export default function TermsPage() {
           <li>you were charged more than once for the same pass.</li>
         </List>
         <p>
-          Email {contact} within 14 days of paying, with your payment reference. Approved refunds
-          go back to the original payment method; how long that takes depends on your bank.
-          Nothing here affects your rights under consumer protection law.
+          Email {contact} within 14 days of paying, with your payment reference. Approved refunds go
+          back to the original payment method; how long that takes depends on your bank. Nothing
+          here affects your rights under consumer protection law.
         </p>
       </Section>
 
       <Section title="Shareable links">
         <p>
           A link can be opened by anyone who has it, and can&apos;t be made private. You can delete
-          it at any time from the device you published it on. We may remove links that are
-          reported as abusive or unlawful, or that break these terms. To report one, send it to{' '}
-          {contact}.
+          it at any time from the device you published it on. We may remove links that are reported
+          as abusive or unlawful, or that break these terms. To report one, send it to {contact}.
         </p>
       </Section>
 
@@ -111,8 +123,8 @@ export default function TermsPage() {
         <p>
           We work hard to keep {SITE.name} running, but it is provided &ldquo;as is&rdquo;, without
           guarantees that it will always be available or error-free. As far as the law allows, our
-          total liability to you is limited to the amount you paid us in the last 12 months.
-          Nothing in these terms limits liability that can&apos;t be limited by law.
+          total liability to you is limited to the amount you paid us in the last 12 months. Nothing
+          in these terms limits liability that can&apos;t be limited by law.
         </p>
       </Section>
 

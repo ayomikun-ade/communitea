@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { Header } from '@/components/landing/Header';
 import { SiteFooter } from '@/components/brand/SiteFooter';
 import { UploadZone } from '@/components/landing/UploadZone';
@@ -7,6 +8,10 @@ import { SlideThumb } from '@/components/poster/SlideThumb';
 import { Letters, letterCount } from '@/components/poster/Letters';
 import { DEMO_DECKS } from '@/lib/demo/demos';
 import type { DeckJSON } from '@/lib/schema/deck';
+
+export const metadata: Metadata = {
+  alternates: { canonical: '/' },
+};
 
 const HEADLINE_TOP = 'Your group chat,';
 const HEADLINE_BOTTOM = 'recapped.';

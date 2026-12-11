@@ -5,8 +5,11 @@ import { deckStorage } from '@/lib/storage';
 import type { DeckJSON } from '@/lib/schema/deck';
 import { StoryPlayer } from '@/components/studio/StoryPlayer';
 import { BuiltBy } from '@/components/brand/SiteFooter';
+import { stripEmoji } from '@/lib/text/emoji';
 
-async function resolveHostedDeck(id: string): Promise<{ deck: DeckJSON; proUnlocked: boolean } | null> {
+async function resolveHostedDeck(
+  id: string
+): Promise<{ deck: DeckJSON; proUnlocked: boolean } | null> {
   const demo = getDemoDeck(id);
   if (demo) {
     return { deck: demo, proUnlocked: true };
@@ -25,16 +28,20 @@ export async function generateMetadata({
   const resolved = await resolveHostedDeck(id);
   if (!resolved) {
     return {
-      title: 'Deck Not Found — LetsRecap',
+      title: 'Link not found — LetsRecap',
+      robots: { index: false, follow: false },
     };
   }
   const { deck } = resolved;
-  const title = `${deck.meta.groupName} — LetsRecap`;
+  const group = stripEmoji(deck.meta.groupName).trim() || 'Group chat';
+  const title = `${group} — LetsRecap`;
   const description = `${deck.narrative.chaosRank} (${deck.narrative.chaosScore}/100) • ${deck.telemetry.totalMessages.toLocaleString()} messages across ${deck.telemetry.activeDays} days.`;
 
   return {
     title,
     description,
+    // Private group chats: shareable by link, never listed in search.
+    robots: { index: false, follow: false },
     openGraph: {
       title,
       description,
@@ -48,11 +55,7 @@ export async function generateMetadata({
   };
 }
 
-export default async function HostedDeckPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default async function HostedDeckPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const resolved = await resolveHostedDeck(id);
 
@@ -80,11 +83,5 @@ export default async function HostedDeckPage({
     );
   }
 
-  return (
-    <StoryPlayer
-      initialDeck={resolved.deck}
-      hostedId={id}
-      readOnly
-    />
-  );
+  return <StoryPlayer initialDeck={resolved.deck} hostedId={id} readOnly />;
 }

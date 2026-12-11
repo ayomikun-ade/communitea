@@ -6,6 +6,20 @@ import { contactHref, contactLabel, SITE } from '@/lib/site';
 export const metadata: Metadata = {
   title: 'Privacy policy — LetsRecap',
   description: 'What LetsRecap does with your group chat, in plain English.',
+  alternates: { canonical: '/privacy' },
+  openGraph: {
+    title: 'Privacy policy — LetsRecap',
+    description: 'What LetsRecap does with your group chat, in plain English.',
+    url: '/privacy',
+    siteName: 'LetsRecap',
+    images: '/opengraph-image',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Privacy policy — LetsRecap',
+    description: 'What LetsRecap does with your group chat, in plain English.',
+    images: '/twitter-image',
+  },
 };
 
 export default function PrivacyPage() {
@@ -16,10 +30,10 @@ export default function PrivacyPage() {
       intro={
         <>
           <strong>The short version:</strong> your chat file is read inside your browser and is
-          never uploaded. The free story never leaves your device. Data only reaches our server
-          when you use a Pro feature: the AI roast sends a sample of messages to an AI provider,
-          and a shareable link stores the finished story until it expires or you delete it. No
-          ads, no tracking cookies, and we never sell your data.
+          never uploaded. The free story never leaves your device. Data only reaches our server when
+          you use a Pro feature: the AI roast sends a sample of messages to an AI provider, and a
+          shareable link stores the finished story until it expires or you delete it. No ads, no
+          tracking cookies, and we never sell your data.
         </>
       }
     >
@@ -59,9 +73,9 @@ export default function PrivacyPage() {
         <p>Only these, and only when you choose them:</p>
         <List>
           <li>
-            <strong>Buying a Pro Pass:</strong> your email address, the payment reference, the
-            time you agreed to the data notice, the payment status and the number of AI roasts
-            used. Card and bank details go straight to our payment provider; we never see them.
+            <strong>Buying a Pro Pass:</strong> your email address, the payment reference, the time
+            you agreed to the data notice, the payment status and the number of AI roasts used. Card
+            and bank details go straight to our payment provider; we never see them.
           </li>
           <li>
             <strong>The AI roast</strong> (Pro, only when you press &ldquo;Write my story&rdquo;):
@@ -101,8 +115,8 @@ export default function PrivacyPage() {
           </li>
         </List>
         <p>
-          Some of these providers process data outside Nigeria (in the EU and the US). We only
-          use providers that protect data under their published terms.
+          Some of these providers process data outside Nigeria (in the EU and the US). We only use
+          providers that protect data under their published terms.
         </p>
       </Section>
 
@@ -139,8 +153,8 @@ export default function PrivacyPage() {
       <Section title="Cookies and tracking">
         <p>
           We don&apos;t use advertising or tracking cookies and we don&apos;t run analytics that
-          follow you around the web. The only browser storage we use is the local storage
-          described above, which the app needs to work.
+          follow you around the web. The only browser storage we use is the local storage described
+          above, which the app needs to work.
         </p>
       </Section>
 
@@ -154,7 +168,11 @@ export default function PrivacyPage() {
       <Section title="Changes">
         <p>
           If we change how we handle data, we will update this page and the date at the top. See
-          also our <Link href="/terms" className="font-semibold text-acid hover:underline">terms and refund policy</Link>.
+          also our{' '}
+          <Link href="/terms" className="font-semibold text-acid hover:underline">
+            terms and refund policy
+          </Link>
+          .
         </p>
       </Section>
     </LegalPage>
