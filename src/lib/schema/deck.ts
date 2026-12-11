@@ -26,6 +26,8 @@ export const DeckMetaSchema = z.object({
   }),
   theme: DeckThemeSchema,
   roastLevel: RoastLevelSchema,
+  /** The stretch of chat this recap covers (absent = all time). */
+  period: z.object({ id: z.string().max(12), label: z.string().max(40) }).optional(),
   /** 'ai' once a Pro AI roast has replaced the built-in narrative. */
   narrativeSource: z.enum(['deterministic', 'ai']).optional(),
   generatedAt: z.string(),
@@ -69,6 +71,14 @@ export const DeckTelemetrySchema = z.object({
   /** The five busiest days (optional: decks made before this existed don't have it). */
   topDays: z
     .array(z.object({ date: z.string(), count: z.number().int().nonnegative() }))
+    .optional(),
+  /**
+   * Identifies the whole chat (every period of it) for the Pro Pass: the fingerprint of the
+   * all-time stats. Older decks don't have it; theirs is computed from these stats instead.
+   */
+  chatKey: z
+    .string()
+    .regex(/^[0-9a-f]{16}$/)
     .optional(),
   /** The longest gap between two messages (optional: older decks don't have it). */
   longestSilence: z

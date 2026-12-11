@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight } from '@/components/ui/icons';
 import type { NameMap, PersonSummary } from '@/lib/people/names';
+import type { Period, PeriodOption } from '@/lib/pipeline/period';
 
 const key = (name: string) => name.trim().toLowerCase();
 
@@ -14,18 +15,25 @@ const key = (name: string) => name.trim().toLowerCase();
  */
 export function WhosWho({
   groupName,
-  people,
+  people: allTimePeople,
+  periods = [],
+  peopleByPeriod = {},
   aliasNames,
   onConfirm,
   onBack,
 }: {
   groupName: string;
   people: PersonSummary[];
+  /** Stretches of the chat to choose from ("All time" first); hidden when there's one. */
+  periods?: PeriodOption[];
+  peopleByPeriod?: Record<string, PersonSummary[]>;
   aliasNames: boolean;
   /** `names` holds only the entries that differ from the defaults. */
-  onConfirm: (names: NameMap) => void;
+  onConfirm: (names: NameMap, period: Period) => void;
   onBack: () => void;
 }) {
+  const [period, setPeriod] = useState<Period>('all');
+  const people = peopleByPeriod[period] ?? allTimePeople;
   const you = people.find((p) => p.isYou && p.messages === 0);
   const rows = people.filter((p) => p !== you);
   const [names, setNames] = useState<Record<string, string>>(() =>
@@ -73,7 +81,7 @@ export function WhosWho({
       const typed = (names[mine.raw] ?? '').trim() || mine.label;
       out[you.raw] = canonical.get(key(typed)) ?? typed;
     }
-    onConfirm(out);
+    onConfirm(out, period);
   };
 
   if (!mounted) return null;
@@ -99,6 +107,46 @@ export function WhosWho({
           Fix any names, and tap <strong className="text-cream">Me</strong> next to yours. Give two
           entries the same name to merge them.
         </p>
+        {periods.length > 1 && (
+          <div className="mt-4">
+            <p
+              id="period-label"
+              className="text-[11px] font-black uppercase tracking-[0.2em] text-cream/50"
+            >
+              Recap
+            </p>
+            <div
+              role="radiogroup"
+              aria-labelledby="period-label"
+              className="mt-2 flex flex-wrap gap-2"
+            >
+              {periods.map((p) => {
+                const on = p.id === period;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => setPeriod(p.id)}
+                    className={`rounded-full px-4 py-2 text-left transition-colors ${
+                      on
+                        ? 'bg-acid text-ink'
+                        : 'border border-cream/20 text-cream/80 hover:border-cream/50'
+                    }`}
+                  >
+                    <span className="block text-sm font-black leading-tight">{p.label}</span>
+                    <span
+                      className={`block text-[10px] font-bold ${on ? 'text-ink/70' : 'text-cream/50'}`}
+                    >
+                      {p.messages.toLocaleString()} messages
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
         {aliasNames && (
           <p className="mt-2 text-xs font-semibold text-peri">
             Alias names is on, so the story will still show aliases. Merging still works.

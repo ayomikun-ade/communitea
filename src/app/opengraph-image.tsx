@@ -2,7 +2,7 @@ import { ImageResponse } from 'next/og';
 import { C, OG_SIZE, OgBrand, posterFontOptions, starPoints } from '@/lib/og/shared';
 
 // Social preview for the homepage (and any page without its own image).
-export const alt = 'CommuniTea: your WhatsApp group chat, spilled';
+export const alt = 'LetsRecap: your WhatsApp group chat, recapped';
 export const size = OG_SIZE;
 export const contentType = 'image/png';
 
@@ -113,7 +113,7 @@ export default async function OpenGraphImage() {
         <div style={{ display: 'flex', flexDirection: 'column', marginTop: 56 }}>
           <div style={{ display: 'flex', fontSize: 92, lineHeight: 0.95 }}>Your group chat,</div>
           <div style={{ display: 'flex', fontSize: 92, lineHeight: 1.05, color: C.green }}>
-            Spilled.
+            Rewound.
           </div>
           <div style={{ display: 'flex', fontSize: 24, marginTop: 18, color: C.peri }}>
             Turn your WhatsApp export into a story your group will actually open.

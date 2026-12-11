@@ -66,10 +66,12 @@ export function ShareStudio({
   quiz,
 }: ShareStudioProps) {
   const fingerprint = useMemo(() => chatFingerprint(deck.telemetry), [deck.telemetry]);
-  const safeName = deck.meta.groupName.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'communitea';
-  // The PNG share card is free for everyone (it's what spreads the app); the story pack is Pro.
+  const safeName = deck.meta.groupName.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'letsrecap';
+  // The PNG share card is free for everyone (it's what spreads the app). Free users can also
+  // download FREE_SLIDES slides of their choice; the full story pack is Pro.
   const canStoryPack = !!pass;
-  const slideCount = useMemo(() => storySlides(deck).length, [deck]);
+  const slideIds = useMemo(() => storySlides(deck), [deck]);
+  const slideCount = slideIds.length;
 
   const pngCardRef = useRef<HTMLDivElement>(null);
   const packRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -77,7 +79,12 @@ export function ShareStudio({
   const [copied, setCopied] = useState(false);
   const [aspectRatio, setAspectRatio] = useState<ExportAspectRatio>('story');
   const [exportingPng, setExportingPng] = useState(false);
-  const [exportingPack, setExportingPack] = useState(false);
+  // Slide indexes being exported (the whole pack, or a free user's picks).
+  const [exportList, setExportList] = useState<number[] | null>(null);
+  const exportingPack = exportList !== null;
+  const [picking, setPicking] = useState(false);
+  const [picked, setPicked] = useState<SlideId[]>([]);
+  const [freeUsed, setFreeUsed] = useState<SlideId[]>([]);
 
   const [ttl, setTtl] = useState<DeckTTL>('30d');
   const [publishing, setPublishing] = useState(false);
@@ -106,6 +113,11 @@ export function ShareStudio({
     if (!readOnly) setPublished(loadPublishedLink(fingerprint));
   }, [fingerprint, readOnly]);
 
+  // Which free slides this chat has already used on this device.
+  useEffect(() => {
+    if (!readOnly) setFreeUsed(loadFreeSlides(fingerprint));
+  }, [fingerprint, readOnly]);
+
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
 
   const handleCopy = async () => {
@@ -128,27 +140,48 @@ export function ShareStudio({
     }
   };
 
-  // Story pack: the hidden slide stack at the bottom renders while exportingPack is true.
+  // Story pack: the hidden slide stack at the bottom renders while exportList is set.
   useEffect(() => {
-    if (!exportingPack) return;
+    if (!exportList) return;
     let cancelled = false;
     void (async () => {
       try {
         await document.fonts?.ready;
-        for (let i = 0; i < slideCount && !cancelled; i++) {
+        for (const i of exportList) {
+          if (cancelled) break;
           const node = packRefs.current[i];
           if (!node) continue;
           await exportNodeToPng(node, `${safeName}-${String(i + 1).padStart(2, '0')}`, 'story');
           await new Promise((r) => setTimeout(r, 300));
         }
       } finally {
-        if (!cancelled) setExportingPack(false);
+        if (!cancelled) setExportList(null);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [exportingPack, safeName, slideCount]);
+  }, [exportList, safeName]);
+
+  // Free picks: slides already used stay free to download again; new ones fill the rest.
+  const freeLeft = FREE_SLIDES - freeUsed.length;
+  const newPicks = picked.filter((id) => !freeUsed.includes(id));
+  const togglePick = (id: SlideId) => {
+    setPicked((cur) => {
+      if (cur.includes(id)) return cur.filter((x) => x !== id);
+      const fresh = cur.filter((x) => !freeUsed.includes(x)).length;
+      if (!freeUsed.includes(id) && fresh >= freeLeft) return cur;
+      if (cur.length >= FREE_SLIDES) return cur;
+      return [...cur, id];
+    });
+  };
+  const downloadPicks = () => {
+    if (picked.length === 0) return;
+    const used = [...new Set([...freeUsed, ...picked])].slice(0, FREE_SLIDES);
+    saveFreeSlides(fingerprint, used);
+    setFreeUsed(used);
+    setExportList(picked.map((id) => slideIds.indexOf(id)).filter((i) => i >= 0));
+  };
 
   const handlePublish = async () => {
     if (!pass) return;
@@ -393,7 +426,7 @@ export function ShareStudio({
                 <button
                   type="button"
                   disabled={exportingPack}
-                  onClick={() => setExportingPack(true)}
+                  onClick={() => setExportList(slideIds.map((_, i) => i))}
                   className={`${BTN_SECONDARY} flex-1`}
                   title={`All ${slideCount} slides as 1080×1920 PNGs`}
                 >
@@ -401,9 +434,103 @@ export function ShareStudio({
                   {exportingPack ? 'Exporting slides…' : `Story pack (${slideCount} PNGs)`}
                 </button>
               ) : (
-                <LockedButton label="Story pack" onClick={scrollToPro} />
+                <button
+                  type="button"
+                  onClick={() => setPicking((v) => !v)}
+                  aria-expanded={picking}
+                  className={`${BTN_SECONDARY} flex-1`}
+                >
+                  <Images className="h-4 w-4" />
+                  {picking ? 'Hide slides' : `Pick ${FREE_SLIDES} slides`}
+                </button>
               ))}
           </div>
+          {!readOnly && !canStoryPack && picking && (
+            <div className="rounded-3xl border border-cream/10 bg-navy p-4">
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="text-sm font-black text-cream">
+                  Pick up to {FREE_SLIDES} slides for your Status
+                </p>
+                <p className="shrink-0 text-[11px] font-bold text-cream/60">
+                  {freeLeft <= 0
+                    ? `${FREE_SLIDES} of ${FREE_SLIDES} used`
+                    : freeUsed.length > 0
+                      ? `${Math.max(0, freeLeft - newPicks.length)} free left`
+                      : `${picked.length} of ${FREE_SLIDES}`}
+                </p>
+              </div>
+              {freeLeft <= 0 && (
+                <p className="mt-1 text-[11px] text-cream/60">
+                  You can download your {FREE_SLIDES} free slides again any time. The rest come with
+                  Pro.
+                </p>
+              )}
+              <div className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-5">
+                {slideIds.map((id, i) => {
+                  const on = picked.includes(id);
+                  const used = freeUsed.includes(id);
+                  const blocked =
+                    !on && !used && (newPicks.length >= freeLeft || picked.length >= FREE_SLIDES);
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => (blocked ? scrollToPro() : togglePick(id))}
+                      aria-pressed={on}
+                      aria-label={`Slide ${i + 1}${on ? ', picked' : blocked ? ', Pro only' : ''}`}
+                      className={`relative overflow-hidden rounded-xl border-2 transition ${
+                        on ? 'border-acid' : 'border-transparent hover:border-cream/30'
+                      }`}
+                    >
+                      <div className={blocked ? 'opacity-35' : ''}>
+                        <SlideThumb
+                          deck={deck}
+                          slideIndex={i}
+                          scale={0.22}
+                          className="rounded-lg"
+                        />
+                      </div>
+                      {on && (
+                        <span className="absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-acid text-ink">
+                          <Check className="h-3 w-3" strokeWidth={3} />
+                        </span>
+                      )}
+                      {blocked && (
+                        <span className="absolute inset-0 flex items-center justify-center">
+                          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-ink/80 text-acid">
+                            <Lock className="h-3 w-3" strokeWidth={2.75} />
+                          </span>
+                        </span>
+                      )}
+                      <span className="absolute bottom-1 left-1.5 text-[9px] font-black text-cream/80 drop-shadow">
+                        {i + 1}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                disabled={picked.length === 0 || exportingPack}
+                onClick={downloadPicks}
+                className={`${BTN_PRIMARY} mt-3 w-full`}
+              >
+                <Download className="h-4 w-4" />
+                {exportingPack
+                  ? 'Exporting slides…'
+                  : picked.length === 0
+                    ? 'Tap slides to pick them'
+                    : `Download ${picked.length} ${picked.length === 1 ? 'slide' : 'slides'}`}
+              </button>
+              <button
+                type="button"
+                onClick={scrollToPro}
+                className="mt-2 w-full text-center text-[11px] font-bold text-cream/60 hover:text-cream"
+              >
+                Get all {slideCount} slides, plus the AI bonus slides, with Pro
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -497,7 +624,7 @@ export function ShareStudio({
                   <ConfirmDialog
                     open={confirmDelete}
                     title="Delete this link?"
-                    body="Anyone who has it will see “This tea has gone cold” instead. This can't be undone, but you can publish a new link afterwards."
+                    body="Anyone who has it will see “This tape got taped over” instead. This can't be undone, but you can publish a new link afterwards."
                     confirmLabel={deleting ? 'Deleting…' : 'Delete link'}
                     danger
                     busy={deleting}
@@ -598,7 +725,7 @@ export function ShareStudio({
                       this chat, including names unless I aliased them, is sent to an AI provider
                       (Google Gemini or OpenAI) to write the awards and highlights.{' '}
                       <strong className="text-cream">Shareable link:</strong> the finished deck,
-                      including names and quoted messages, is stored on CommuniTea&apos;s servers until
+                      including names and quoted messages, is stored on LetsRecap&apos;s servers until
                       the link expires or I delete it. My raw chat file is never uploaded. I agree
                       to the{' '}
                       <a
@@ -686,27 +813,50 @@ export function ShareStudio({
       </div>
 
       {/* Off-screen slides for the story pack export */}
-      {exportingPack && (
+      {exportList && (
         <div aria-hidden style={{ position: 'fixed', left: -20000, top: 0 }}>
-          {Array.from({ length: slideCount }, (_, i) => (
-            <div
-              key={i}
-              ref={(el) => {
-                packRefs.current[i] = el;
-              }}
-              style={{
-                width: 360,
-                height: 640,
-                background: deck.meta.theme === 'poster' ? '#0B1033' : '#0B0B12',
-              }}
-            >
-              <StorySlide deck={deck} slideIndex={i} />
-            </div>
-          ))}
+          {Array.from({ length: slideCount }, (_, i) =>
+            !exportList.includes(i) ? null : (
+              <div
+                key={i}
+                ref={(el) => {
+                  packRefs.current[i] = el;
+                }}
+                style={{
+                  width: 360,
+                  height: 640,
+                  background: deck.meta.theme === 'poster' ? '#0B1033' : '#0B0B12',
+                }}
+              >
+                <StorySlide deck={deck} slideIndex={i} />
+              </div>
+            )
+          )}
         </div>
       )}
     </div>
   );
+}
+
+/** Slides a free user can download per chat, on this device. */
+const FREE_SLIDES = 3;
+const freeKey = (fingerprint: string) => `communitea:free-slides:${fingerprint}`;
+
+function loadFreeSlides(fingerprint: string): SlideId[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(freeKey(fingerprint)) ?? '[]');
+    return Array.isArray(v) ? (v as SlideId[]).slice(0, FREE_SLIDES) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveFreeSlides(fingerprint: string, ids: SlideId[]) {
+  try {
+    localStorage.setItem(freeKey(fingerprint), JSON.stringify(ids));
+  } catch {
+    /* private mode: the limit just isn't remembered */
+  }
 }
 
 const PRO_FEATURES = [
@@ -714,7 +864,7 @@ const PRO_FEATURES = [
   '4 bonus slides: loudest days, MVP spotlight, The Chaos Files and the full awards night',
   'Duo nicknames, signature quotes and a sharper roast all round',
   'Shareable link with its own preview card and a quiz for the group',
-  'Story pack: every slide as a PNG for WhatsApp Status',
+  `Story pack: every slide as a PNG for WhatsApp Status (free gets ${FREE_SLIDES})`,
 ];
 
 const PREVIEW_SLIDES: { id: SlideId; label: string }[] = [

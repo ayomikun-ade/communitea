@@ -5,7 +5,7 @@ import { stripEmoji } from '@/lib/text/emoji';
 import { C, OG_SIZE, OgBrand, posterFontOptions, starPoints } from '@/lib/og/shared';
 
 export const runtime = 'nodejs';
-export const alt = 'CommuniTea group chat recap';
+export const alt = 'LetsRecap group chat recap';
 export const size = OG_SIZE;
 export const contentType = 'image/png';
 
@@ -19,7 +19,7 @@ export default async function OpenGraphImage({
   const record = demo ? null : await deckStorage.get(id);
   const deck = demo ?? record?.deck ?? null;
 
-  const groupName = stripEmoji(deck?.meta.groupName ?? '') || 'COMMUNITEA';
+  const groupName = stripEmoji(deck?.meta.groupName ?? '') || 'LETSRECAP';
   const chaosRank = stripEmoji(deck?.narrative.chaosRank ?? 'Group chat recap');
   const chaosScore = deck?.narrative.chaosScore ?? 85;
   const totalMessages = deck?.telemetry.totalMessages.toLocaleString() ?? '0';
@@ -118,7 +118,7 @@ export default async function OpenGraphImage({
             {groupName.slice(0, 26)}
           </div>
           <div style={{ display: 'flex', fontSize: 72, fontWeight: 900, color: C.green, lineHeight: 1.05 }}>
-            Spilled.
+            Rewound.
           </div>
         </div>
 

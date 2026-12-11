@@ -3,7 +3,14 @@ import { generateDeterministicNarrative } from '@/lib/narrative/deterministic';
 import type { DateOrder, ParseMeta, PrivacyOptions } from '@/lib/parsers/types';
 import { applyPrivacyMask, parseWhatsAppChat } from '@/lib/parsers/whatsapp';
 import type { DeckJSON, HighSignalSlices, RoastLevel } from '@/lib/schema/deck';
-import { resolveNames, summarizePeople, type NameMap, type PersonSummary } from '@/lib/people/names';
+import {
+  resolveNames,
+  summarizePeople,
+  type NameMap,
+  type PersonSummary,
+} from '@/lib/people/names';
+import { chatFingerprint } from '@/lib/pro/fingerprint';
+import { filterByPeriod, periodOptions, type Period, type PeriodOption } from './period';
 
 export interface BuildDeckOptions {
   text: string;
@@ -13,6 +20,8 @@ export interface BuildDeckOptions {
   privacy?: PrivacyOptions;
   /** Names chosen in the "Who's who" step (raw -> display; equal values merge). */
   names?: NameMap;
+  /** Which stretch of the chat to recap (default: all time). */
+  period?: Period;
 }
 
 export interface BuildDeckResult {
@@ -21,6 +30,10 @@ export interface BuildDeckResult {
   slices: HighSignalSlices;
   /** Everyone in the export by their original names, for the "Who's who" step. */
   people: PersonSummary[];
+  /** The periods worth offering for this chat, "All time" first. */
+  periods: PeriodOption[];
+  /** Who's who for each period, so switching period doesn't need another read. */
+  peopleByPeriod: Record<string, PersonSummary[]>;
 }
 
 export function buildDeckFromWhatsAppText(
@@ -34,9 +47,12 @@ export function buildDeckFromWhatsAppText(
   });
 
   const privacy = options.privacy ?? { aliasNames: false, stripPii: true };
+  const periods = periodOptions(rawParsed);
+  const period = periods.find((p) => p.id === options.period) ?? periods[0];
+  const inPeriod = filterByPeriod(rawParsed, period.id);
   // Phone-number "names" become Member 1, 2… when phones are hidden, unless renamed.
-  const people = summarizePeople(rawParsed, privacy.stripPii);
-  const masked = applyPrivacyMask(rawParsed, {
+  const people = summarizePeople(inPeriod, privacy.stripPii);
+  const masked = applyPrivacyMask(inPeriod, {
     aliasNames: privacy.aliasNames,
     stripPii: privacy.stripPii,
     names: resolveNames(people, options.names),
@@ -44,6 +60,11 @@ export function buildDeckFromWhatsAppText(
 
   onProgress?.('analyzing');
   const analytics = computeAnalytics(masked);
+  // The Pro Pass follows the whole chat, whichever period is recapped.
+  const chatKey = chatFingerprint(
+    period.id === 'all' ? analytics.telemetry : computeAnalytics(rawParsed).telemetry
+  );
+  analytics.telemetry.chatKey = chatKey;
 
   onProgress?.('crafting');
   const roastLevel = options.roastLevel ?? 'unhinged';
@@ -66,6 +87,7 @@ export function buildDeckFromWhatsAppText(
       dateRange: analytics.dateRange,
       theme: 'poster',
       roastLevel,
+      ...(period.id === 'all' ? {} : { period: { id: period.id, label: period.label } }),
       generatedAt: new Date().toISOString(),
     },
     telemetry: analytics.telemetry,
@@ -86,5 +108,14 @@ export function buildDeckFromWhatsAppText(
     parseMeta: masked.meta,
     slices: analytics.slices,
     people,
+    periods,
+    peopleByPeriod: Object.fromEntries(
+      periods.map((p) => [
+        p.id,
+        p.id === period.id
+          ? people
+          : summarizePeople(filterByPeriod(rawParsed, p.id), privacy.stripPii),
+      ])
+    ),
   };
 }

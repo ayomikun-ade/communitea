@@ -8,7 +8,7 @@ export function Logo({ size = 'md' }: { size?: 'sm' | 'md' }) {
     <span className="flex items-center gap-2">
       <LogoMark size={size === 'sm' ? 26 : 32} />
       <span className={`font-poster tracking-tight text-cream ${word}`}>
-        Communi<span className="text-acid">Tea</span>
+        Lets<span className="text-acid">Recap</span>
       </span>
     </span>
   );

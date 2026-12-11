@@ -112,7 +112,7 @@ export const PosterShareCard = forwardRef<
           <div className="flex items-center" style={{ gap: '2cqw' }}>
             <LogoMark size={wide ? '4.5cqw' : '8cqw'} />
             <span className="font-bold" style={{ fontSize: wide ? '1.8cqw' : '3.2cqw' }}>
-              CommuniTea
+              LetsRecap
             </span>
           </div>
 
@@ -140,7 +140,7 @@ export const PosterShareCard = forwardRef<
               className="font-poster leading-none"
               style={{ color: C.green, fontSize: wide ? '5cqw' : '9cqw' }}
             >
-              Spilled.
+              Rewound.
             </p>
             {story && (
               <p

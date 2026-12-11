@@ -1,5 +1,5 @@
 /**
- * CommuniTea soundtrack: an original amapiano-style groove synthesised live with Web Audio
+ * LetsRecap soundtrack: an original amapiano-style groove synthesised live with Web Audio
  * (no audio files, no licensing). 112 BPM, 16th-note grid, 4-bar loop:
  *   log drum (the bouncy pitch-bent bass), soft four-on-the-floor kick, backbeat claps,
  *   swung shakers, woodblock percs, jazzy Rhodes-style chord stabs, and a log-drum fill.
@@ -264,7 +264,7 @@ export async function renderGroove(bars = 8, sampleRate = 44100): Promise<AudioB
   return ctx.startRendering();
 }
 
-export class CommuniTeaSynth {
+export class RecapSynth {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private bus: Bus | null = null;

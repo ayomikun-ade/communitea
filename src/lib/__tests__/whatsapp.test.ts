@@ -76,8 +76,8 @@ describe('parseWhatsAppChat', () => {
     const parsed = parseWhatsAppChat(sample);
     const masked = applyPrivacyMask(parsed, { aliasNames: true, stripPii: true });
 
-    expect(masked.messages[0].sender).toBe('Tea Spiller #1');
-    expect(masked.messages[1].sender).toBe('Tea Spiller #2');
+    expect(masked.messages[0].sender).toBe('Member #1');
+    expect(masked.messages[1].sender).toBe('Member #2');
     expect(masked.messages[0].text).toContain('[phone]');
     expect(masked.messages[0].text).toContain('[link]');
     expect(masked.messages[0].text).not.toContain('801');

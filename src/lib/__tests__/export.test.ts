@@ -9,7 +9,7 @@ describe('exports', () => {
     if (!deck) return;
 
     const receipt = formatWhatsAppReceipt(deck);
-    expect(receipt).toContain('COMMUNITEA RECAP — THE BACKCHANNEL');
+    expect(receipt).toContain('LETSRECAP — THE BACKCHANNEL');
     expect(receipt).toContain('5,240');
     expect(receipt).toContain('Simi');
   });

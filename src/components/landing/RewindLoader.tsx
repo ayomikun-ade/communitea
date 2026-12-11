@@ -5,11 +5,11 @@ import { createPortal } from 'react-dom';
 import { C, Orbits } from '@/components/poster/motifs';
 import type { HighSignalSnippet } from '@/lib/schema/deck';
 
-export type BrewPhase = 'brewing' | 'bubbles' | 'ready';
+export type LoaderPhase = 'rewinding' | 'bubbles' | 'ready';
 
-/** How long the bubbles take to fly into the cup (last bubble included). */
+/** How long the messages take to fly into the tape (last one included). */
 export const BUBBLES_MS = 1150 + 7 * 80;
-/** How long "Brewed. Ready." stays up before we move on to the story. */
+/** How long "Rewound. Press play." stays up before we move on to the story. */
 export const READY_MS = 800;
 
 const BUBBLE_COLORS = [
@@ -24,7 +24,7 @@ export interface Bubble {
 }
 
 /**
- * A few real messages from the chat for the loader to pour into the cup. Taken from the
+ * A few real messages from the chat for the loader to wind onto the tape. Taken from the
  * sample the analysis already made, so names and links follow the privacy options, and
  * nothing leaves the device.
  */
@@ -49,17 +49,68 @@ export function pickBubbles(samples: HighSignalSnippet[], count = 8): Bubble[] {
   return picked;
 }
 
+/** One tape reel: the wound tape (grows or shrinks), the hub, and spokes that spin. */
+function Reel({
+  cx,
+  fill,
+  spinning,
+}: {
+  cx: number;
+  /** Which way the tape moves while rewinding: onto this reel, or off it. */
+  fill: 'grow' | 'shrink';
+  spinning: boolean;
+}) {
+  const box: CSSProperties = { transformBox: 'fill-box', transformOrigin: 'center' };
+  return (
+    <g>
+      <circle
+        cx={cx}
+        cy="70"
+        r="30"
+        fill={C.ink}
+        style={{
+          ...box,
+          animation: spinning ? `reel-${fill} 2.4s ease-in-out infinite alternate` : undefined,
+        }}
+      />
+      <g
+        style={{
+          ...box,
+          // Counter-clockwise: rewinding.
+          animation: spinning ? 'reel-spin 0.7s linear infinite' : undefined,
+        }}
+      >
+        <circle cx={cx} cy="70" r="15" fill={C.cream} />
+        {[0, 60, 120].map((a) => (
+          <rect
+            key={a}
+            x={cx - 2.5}
+            y="57"
+            width="5"
+            height="26"
+            rx="2.5"
+            fill={C.cobalt}
+            transform={`rotate(${a} ${cx} 70)`}
+          />
+        ))}
+        <circle cx={cx} cy="70" r="5" fill={C.green} />
+      </g>
+    </g>
+  );
+}
+
 /**
- * Full-screen loader while a chat is read: a teacup brews, then the chat's own messages
- * fly in from the edges and drop into it, and it reads "Brewed. Ready." before the story
- * opens. The status line keeps screen-reader users informed throughout.
+ * Full-screen loader while a chat is read: a cassette rewinds (reels spinning backwards,
+ * tape winding from one reel to the other), then the chat's own messages fly in and wind
+ * onto the tape, and it reads "Rewound. Press play." before the story opens. The status
+ * line keeps screen-reader users informed throughout.
  */
-export function BrewingLoader({
+export function RewindLoader({
   phase,
   status,
   bubbles,
 }: {
-  phase: BrewPhase;
+  phase: LoaderPhase;
   status: string;
   bubbles: Bubble[];
 }) {
@@ -92,74 +143,45 @@ export function BrewingLoader({
             key="ready"
             className="font-poster text-5xl leading-none text-cream motion-safe:animate-[enter-slam_700ms_var(--spring-slam)_both] sm:text-6xl"
           >
-            Brewed. <span className="text-acid">Ready.</span>
+            Rewound. <span className="text-acid">Press play.</span>
           </p>
         ) : (
           <>
             <p className="font-poster text-4xl leading-none text-cream sm:text-5xl">
-              Brewing your <span className="text-acid">story</span>
+              Rewinding your <span className="text-acid">chat</span>
             </p>
             <p className="mt-3 text-sm font-bold text-cream/60">{status}</p>
           </>
         )}
       </div>
 
-      <div className="relative z-10 mt-14 h-[170px] w-[210px]">
-        {/* Steam */}
-        {!ready &&
-          [70, 100, 130].map((x, i) => (
-            <svg
-              key={x}
-              viewBox="0 0 20 40"
-              className="absolute top-[-34px] h-10 w-5 motion-safe:animate-[steam_1.8s_ease-in-out_infinite_both]"
-              style={{ left: x - 10, animationDelay: `${i * 0.6}s` }}
-              aria-hidden
-            >
-              <path
-                d="M10 38 C2 28 18 20 10 10 C6 5 10 2 10 2"
-                fill="none"
-                stroke={`${C.cream}99`}
-                strokeWidth="4"
-                strokeLinecap="round"
-              />
-            </svg>
-          ))}
-
-        {/* The cup */}
+      <div className="relative z-10 mt-12 h-[160px] w-[250px]">
+        {/* The cassette */}
         <svg
-          viewBox="0 0 210 170"
+          viewBox="0 0 250 160"
           className={`relative h-full w-full ${
-            ready
-              ? 'motion-safe:animate-[enter-pop_700ms_var(--spring-pop)_both]'
-              : 'origin-bottom motion-safe:animate-[cup-wobble_2.4s_ease-in-out_infinite]'
+            ready ? 'motion-safe:animate-[enter-pop_700ms_var(--spring-pop)_both]' : ''
           }`}
           aria-hidden
         >
-          <defs>
-            <clipPath id="brew-cup">
-              <path d="M40 48 H170 V82 C170 124 142 146 105 146 C68 146 40 124 40 82 Z" />
-            </clipPath>
-          </defs>
-          <ellipse cx="105" cy="154" rx="96" ry="13" fill={C.cream} />
-          <ellipse cx="105" cy="151" rx="60" ry="6" fill={`${C.ink}22`} />
-          <path
-            d="M168 62 C202 60 202 112 164 114"
-            fill="none"
-            stroke={C.cream}
-            strokeWidth="11"
-            strokeLinecap="round"
-          />
-          <g clipPath="url(#brew-cup)">
-            <rect x="30" y="40" width="150" height="120" fill={C.cream} />
-            <rect x="30" y="92" width="150" height="16" fill={C.cobalt} />
-          </g>
-          <ellipse cx="105" cy="48" rx="65" ry="11" fill={C.cream} />
-          <ellipse cx="105" cy="49" rx="57" ry="8" fill={C.green} />
+          <rect x="4" y="4" width="242" height="152" rx="18" fill={C.cream} />
+          {/* Label */}
+          <rect x="20" y="18" width="210" height="96" rx="10" fill={C.cobalt} />
+          <rect x="20" y="18" width="210" height="16" rx="8" fill={C.green} />
+          {/* Window onto the reels and the tape between them */}
+          <rect x="44" y="40" width="162" height="60" rx="30" fill={C.navy} />
+          <rect x="85" y="62" width="80" height="16" fill={C.ink} />
+          <Reel cx={85} fill="grow" spinning={!ready} />
+          <Reel cx={165} fill="shrink" spinning={!ready} />
+          {/* Tape guard along the bottom */}
+          <path d="M60 156 L74 124 H176 L190 156 Z" fill={`${C.ink}22`} />
+          <circle cx="98" cy="140" r="5" fill={C.navy} />
+          <circle cx="152" cy="140" r="5" fill={C.navy} />
         </svg>
 
-        {/* Messages pouring in, aimed at the mouth of the cup */}
+        {/* Messages flying in, aimed at the tape window */}
         {phase === 'bubbles' && (
-          <div className="pointer-events-none absolute left-1/2 top-[30%]">
+          <div className="pointer-events-none absolute left-1/2 top-[44%]">
             {bubbles.map((b, i) => {
               const angle = (i / Math.max(1, bubbles.length)) * Math.PI * 2 - Math.PI / 2 + 0.4;
               const side = Math.cos(angle) >= 0 ? 1 : -1;
@@ -197,7 +219,7 @@ export function BrewingLoader({
         {ready && (
           <span
             aria-hidden
-            className="pointer-events-none absolute left-1/2 top-[30%] h-28 w-28 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-acid motion-safe:animate-[ring-pulse_800ms_ease-out_both]"
+            className="pointer-events-none absolute left-1/2 top-[44%] h-28 w-28 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-acid motion-safe:animate-[ring-pulse_800ms_ease-out_both]"
           />
         )}
       </div>

@@ -89,7 +89,7 @@ function CoverSlide({ deck }: { deck: DeckJSON } & V) {
           className="font-poster mt-1 origin-left text-[40px] leading-none"
           {...enter('slam', 950, { color: C.green })}
         >
-          Spilled.
+          Rewound.
         </p>
       </div>
 
@@ -628,7 +628,7 @@ function ClockSlide({ deck, p }: SP) {
     <>
       <Orbits className="-right-24 top-10 h-[250px] w-[250px] opacity-40" anim="fade" />
       <StoryBar tone={p.light ? 'dark' : 'light'} />
-      <Title p={p} top="When the" bottom="tea spills" />
+      <Title p={p} top="When it all" bottom="goes down" />
 
       <div
         className={`relative z-10 mx-auto my-auto w-full ${caption ? 'max-w-[235px]' : 'max-w-[290px]'}`}
@@ -1245,7 +1245,7 @@ function CastSlide({ deck, p }: SP) {
 /* Pro story layer                                                     */
 /* ------------------------------------------------------------------ */
 
-/** The AI caption for a stat slide ("the tea"), if this deck has the story layer. */
+/** The AI caption for a stat slide ("the replay"), if this deck has the story layer. */
 function captionFor(deck: DeckJSON, key: CaptionSlide): string | undefined {
   return deck.narrative.story?.captions?.[key] || undefined;
 }
@@ -1271,7 +1271,7 @@ function Caption({
       {...enter('rise', delay, { background: bg })}
     >
       <p className="text-[8px] font-black uppercase tracking-[0.2em]" style={{ color: accent }}>
-        The tea
+        The replay
       </p>
       <p
         className="mt-0.5 line-clamp-3 text-[12px] font-semibold leading-snug"
@@ -1800,7 +1800,7 @@ function ReceiptSlide({ deck }: { deck: DeckJSON }) {
           clipPath: zigzag(36, 6),
         })}
       >
-        <p className="font-poster text-center text-lg leading-none">COMMUNITEA</p>
+        <p className="font-poster text-center text-lg leading-none">LETSRECAP</p>
         <p className="mt-1 text-center text-[9px] tracking-widest opacity-60">GROUP CHAT RECEIPT</p>
         <p className="mt-2 truncate text-center text-[10px] uppercase">{meta.groupName}</p>
         <p className="text-center text-[9px] opacity-60">
@@ -1845,7 +1845,7 @@ function ReceiptSlide({ deck }: { deck: DeckJSON }) {
             <span key={i} style={{ width: w, background: i % 2 ? 'transparent' : ink }} />
           ))}
         </div>
-        <p className="mt-2 text-center text-[10px] tracking-widest">THANK YOU FOR SPILLING</p>
+        <p className="mt-2 text-center text-[10px] tracking-widest">THANKS FOR PRESSING PLAY</p>
         <p className="text-center text-[9px] opacity-60">NO REFUNDS ON WHAT WAS SAID</p>
       </div>
 

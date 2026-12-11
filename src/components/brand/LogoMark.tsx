@@ -1,13 +1,16 @@
 /**
- * CommuniTea logo mark ("Tea Drop"): a tea droplet shaped like a speech bubble, with
- * typing dots. Keep in sync with src/app/icon.svg (favicon) and the copies inlined in
- * the OG / Apple icon images, which can't import components.
+ * LetsRecap logo mark ("Tape bubble"): a cassette tape shaped like a speech bubble, the
+ * group chat on tape, ready to rewind. Keep in sync with src/app/icon.svg (favicon), the
+ * Apple icon and the OG copy in src/lib/og/shared.tsx, which can't import components.
  */
 export const LOGO_COLORS = {
-  drop: '#2B3BFF',
-  dots: '#2BD96B',
-  shine: '#F3EFE4',
+  body: '#2B3BFF',
+  hub: '#2BD96B',
+  label: '#F3EFE4',
 } as const;
+
+export const LOGO_BUBBLE_PATH =
+  'M20 10 H80 A14 14 0 0 1 94 24 V66 A14 14 0 0 1 80 80 H40 L16 96 L22 80 H20 A14 14 0 0 1 6 66 V24 A14 14 0 0 1 20 10 Z';
 
 export function LogoMark({
   size,
@@ -20,11 +23,12 @@ export function LogoMark({
   className?: string;
   /** Accessible name; omit when a visible wordmark sits next to it. */
   title?: string;
-  /** Cream drop with cobalt dots, for use on cobalt backgrounds. */
+  /** Cream cassette with a cobalt label, for use on cobalt backgrounds. */
   inverse?: boolean;
 }) {
-  const drop = inverse ? LOGO_COLORS.shine : LOGO_COLORS.drop;
-  const dots = inverse ? LOGO_COLORS.drop : LOGO_COLORS.dots;
+  const body = inverse ? LOGO_COLORS.label : LOGO_COLORS.body;
+  const label = inverse ? LOGO_COLORS.body : LOGO_COLORS.label;
+  const hub = inverse ? LOGO_COLORS.body : LOGO_COLORS.hub;
   return (
     <svg
       viewBox="0 0 100 100"
@@ -36,22 +40,16 @@ export function LogoMark({
       aria-label={title}
       aria-hidden={title ? undefined : true}
     >
-      <path d="M50 4 C50 4 84 40 84 62 A34 34 0 0 1 16 62 C16 40 50 4 50 4 Z" fill={drop} />
-      <path d="M24 80 L10 97 L40 89 Z" fill={drop} />
-      {!inverse && (
-        <ellipse
-          cx="34"
-          cy="44"
-          rx="5"
-          ry="9"
-          transform="rotate(28 34 44)"
-          fill={LOGO_COLORS.shine}
-          opacity="0.55"
-        />
-      )}
-      <circle cx="37" cy="64" r="5.5" fill={dots} />
-      <circle cx="50" cy="64" r="5.5" fill={dots} />
-      <circle cx="63" cy="64" r="5.5" fill={dots} />
+      <path d={LOGO_BUBBLE_PATH} fill={body} />
+      {/* The label window, with the two reels showing through. */}
+      <rect x="17" y="22" width="66" height="34" rx="8" fill={label} />
+      <circle cx="35" cy="39" r="9" fill={body} />
+      <circle cx="65" cy="39" r="9" fill={body} />
+      <circle cx="35" cy="39" r="3.6" fill={hub} />
+      <circle cx="65" cy="39" r="3.6" fill={hub} />
+      <rect x="44" y="35.5" width="12" height="7" rx="2" fill={body} opacity="0.55" />
+      {/* The tape guard along the bottom edge. */}
+      <path d="M33 72 L37 62 H63 L67 72 Z" fill={label} opacity="0.28" />
     </svg>
   );
 }

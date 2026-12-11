@@ -18,11 +18,11 @@ function computeChaosScore(input: NarrativeInput): number {
 
 function pickChaosRank(score: number, roastLevel: RoastLevel): string {
   if (roastLevel === 'wholesome') {
-    if (score >= 80) return 'Golden Tea Sanctuary';
+    if (score >= 80) return 'Peak Rewind Material';
     if (score >= 60) return 'Cozy Chaos Collective';
     return 'Warm Circle of Legends';
   }
-  if (score >= 85) return 'Certified Tea Factory';
+  if (score >= 85) return 'Certified Chaos Factory';
   if (score >= 70) return '3AM Menace Squad';
   if (score >= 50) return 'Unhinged Night-Shift';
   return 'Low-Key Lurker Lounge';
@@ -144,7 +144,7 @@ export function generateDeterministicNarrative(input: NarrativeInput): DeckNarra
       roastLevel === 'wholesome'
         ? `Showed up on ${member.activeDays} days with ${member.messages.toLocaleString()} messages and ${member.stickers} stickers.`
         : roastLevel === 'chaos'
-          ? `${member.pct}% of the noise, ${member.stickers} stickers, and ${member.avgLength} chars/msg. Definitely fuels the "${topWord ?? 'tea'}" agenda.`
+          ? `${member.pct}% of the noise, ${member.stickers} stickers, and ${member.avgLength} chars/msg. Definitely fuels the "${topWord ?? 'chaos'}" agenda.`
           : `Clocked ${member.messages.toLocaleString()} messages across ${member.activeDays} days (${member.stickerRate}% sticker rate).`;
 
     return {

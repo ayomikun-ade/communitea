@@ -13,18 +13,18 @@ const SITE_DESCRIPTION =
 export const metadata: Metadata = {
   // Absolute base for preview-image URLs; without it they'd point at localhost off Vercel.
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'),
-  title: 'CommuniTea — Your WhatsApp group chat, spilled',
+  title: 'LetsRecap — Your WhatsApp group chat, recapped',
   description: SITE_DESCRIPTION,
-  applicationName: 'CommuniTea',
+  applicationName: 'LetsRecap',
   openGraph: {
     type: 'website',
-    siteName: 'CommuniTea',
-    title: 'CommuniTea — Your WhatsApp group chat, spilled',
+    siteName: 'LetsRecap',
+    title: 'LetsRecap — Your WhatsApp group chat, recapped',
     description: SITE_DESCRIPTION,
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'CommuniTea — Your WhatsApp group chat, spilled',
+    title: 'LetsRecap — Your WhatsApp group chat, recapped',
     description: SITE_DESCRIPTION,
   },
 };

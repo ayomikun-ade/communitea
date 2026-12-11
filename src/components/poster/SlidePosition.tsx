@@ -37,7 +37,7 @@ export function StoryBar({ tone }: { tone: 'light' | 'dark' }) {
     <div className="relative z-20 flex items-center justify-between" style={{ color: fg }}>
       <div className="flex items-center gap-2">
         <LogoMark size={24} inverse={onCobalt} />
-        <span className="text-[11px] font-bold">CommuniTea</span>
+        <span className="text-[11px] font-bold">LetsRecap</span>
         <span className="text-[11px] opacity-60">
           {pad(index + 1)}/{pad(total)}
         </span>

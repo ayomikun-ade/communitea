@@ -4,12 +4,12 @@ import { A, LegalPage, List, Section } from '@/components/brand/LegalPage';
 import { contactHref, contactLabel, SITE } from '@/lib/site';
 
 export const metadata: Metadata = {
-  title: 'Privacy policy — CommuniTea',
-  description: 'What CommuniTea does with your group chat, in plain English.',
+  title: 'Privacy policy — LetsRecap',
+  description: 'What LetsRecap does with your group chat, in plain English.',
 };
 
 export default function PrivacyPage() {
-  const contact = <A href={contactHref('CommuniTea privacy')}>{contactLabel()}</A>;
+  const contact = <A href={contactHref('LetsRecap privacy')}>{contactLabel()}</A>;
   return (
     <LegalPage
       title="Privacy policy"

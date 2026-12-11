@@ -25,7 +25,7 @@ const STEPS = [
   {
     n: '03',
     title: 'A story, ready to share',
-    desc: 'Watch the story with its own soundtrack, then grab a PNG card and a WhatsApp summary for free. Pro adds an AI roast, a shareable link with a group quiz and the full story pack.',
+    desc: 'Watch the story with its own soundtrack, then grab a PNG card, 3 slides of your choice and a WhatsApp summary for free. Pro adds an AI roast, a shareable link with a group quiz and the full story pack.',
   },
 ];
 

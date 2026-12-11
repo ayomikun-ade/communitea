@@ -123,7 +123,7 @@ export const DEMO_DECKS: Record<string, DeckJSON> = {
       { date: '2026-10-14', actor: 'Dami', from: 'Prod Is On Fire', to: 'THE BACKCHANNEL' },
     ],
     narrative: {
-      chaosRank: 'Certified Tea Factory',
+      chaosRank: 'Certified Chaos Factory',
       chaosScore: 91,
       tagline: 'Six devs, 5,240 receipts and zero impulse control.',
       chaosHighlights: [

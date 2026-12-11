@@ -25,11 +25,11 @@ export async function generateMetadata({
   const resolved = await resolveHostedDeck(id);
   if (!resolved) {
     return {
-      title: 'Deck Not Found — CommuniTea',
+      title: 'Deck Not Found — LetsRecap',
     };
   }
   const { deck } = resolved;
-  const title = `${deck.meta.groupName} — CommuniTea`;
+  const title = `${deck.meta.groupName} — LetsRecap`;
   const description = `${deck.narrative.chaosRank} (${deck.narrative.chaosScore}/100) • ${deck.telemetry.totalMessages.toLocaleString()} messages across ${deck.telemetry.activeDays} days.`;
 
   return {
@@ -61,9 +61,9 @@ export default async function HostedDeckPage({
       <div className="flex min-h-screen flex-col items-center justify-center px-4 text-center">
         <div className="max-w-md rounded-3xl border border-cream/10 bg-navy p-8">
           <h1 className="font-poster text-3xl leading-[0.95] text-cream">
-            This tea
+            This tape
             <br />
-            <span className="text-acid">has gone cold</span>
+            <span className="text-acid">got taped over</span>
           </h1>
           <p className="mt-3 text-sm text-cream/60">
             The link has expired or was deleted by the person who published it.

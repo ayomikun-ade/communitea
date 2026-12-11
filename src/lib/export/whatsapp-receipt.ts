@@ -15,7 +15,7 @@ export function formatWhatsAppReceipt(deck: DeckJSON): string {
     .join('\n');
 
   return [
-    `*COMMUNITEA RECAP — ${meta.groupName.toUpperCase()}*`,
+    `*LETSRECAP — ${meta.groupName.toUpperCase()}*`,
     `_${meta.dateRange.start} → ${meta.dateRange.end} (${meta.dateRange.days} days)_`,
     '',
     `*Chaos Rank:* ${narrative.chaosRank} (${narrative.chaosScore}/100)`,
@@ -30,7 +30,7 @@ export function formatWhatsAppReceipt(deck: DeckJSON): string {
     `*Top Word:* ${topWord}`,
     '',
     awardsList ? `*Awards*\n${awardsList}\n` : '',
-    `_Generated locally on CommuniTea_`,
+    `_Generated locally on LetsRecap_`,
   ]
     .filter((line) => line !== undefined)
     .join('\n');

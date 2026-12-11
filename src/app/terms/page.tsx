@@ -6,13 +6,13 @@ import { MAX_ROASTS } from '@/lib/pro/limits';
 import { contactHref, contactLabel, SITE } from '@/lib/site';
 
 export const metadata: Metadata = {
-  title: 'Terms and refunds — CommuniTea',
-  description: 'The rules for using CommuniTea and buying a Pro Pass.',
+  title: 'Terms and refunds — LetsRecap',
+  description: 'The rules for using LetsRecap and buying a Pro Pass.',
 };
 
 export default function TermsPage() {
   const price = formatNaira(PRO_PASS_PRICE_KOBO);
-  const contact = <A href={contactHref('CommuniTea support')}>{contactLabel()}</A>;
+  const contact = <A href={contactHref('LetsRecap support')}>{contactLabel()}</A>;
   return (
     <LegalPage
       title="Terms & refunds"
@@ -37,7 +37,7 @@ export default function TermsPage() {
         </p>
       </Section>
 
-      <Section title="What CommuniTea does">
+      <Section title="What LetsRecap does">
         <p>
           You give it a WhatsApp group chat export and it makes a story of slides about the chat:
           statistics, awards and a roast. The free version runs entirely in your browser. The Pro

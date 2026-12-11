@@ -53,16 +53,21 @@ export function starPoints(spikes: number, outer: number, inner: number) {
   return pts.join(' ');
 }
 
-/** The Tea Drop mark as inline SVG (satori can't import the React component's hooks-free SVG reliably). */
+/** The Tape bubble mark as inline SVG (satori can't import the React component's hooks-free SVG reliably). */
 export function OgLogoMark({ size }: { size: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 100 100">
-      <path d="M50 4 C50 4 84 40 84 62 A34 34 0 0 1 16 62 C16 40 50 4 50 4 Z" fill={C.cobalt} />
-      <path d="M24 80 L10 97 L40 89 Z" fill={C.cobalt} />
-      <ellipse cx="33" cy="44" rx="5" ry="9" fill={C.cream} fillOpacity="0.55" />
-      <circle cx="37" cy="64" r="5.5" fill={C.green} />
-      <circle cx="50" cy="64" r="5.5" fill={C.green} />
-      <circle cx="63" cy="64" r="5.5" fill={C.green} />
+      <path
+        d="M20 10 H80 A14 14 0 0 1 94 24 V66 A14 14 0 0 1 80 80 H40 L16 96 L22 80 H20 A14 14 0 0 1 6 66 V24 A14 14 0 0 1 20 10 Z"
+        fill={C.cobalt}
+      />
+      <rect x="17" y="22" width="66" height="34" rx="8" fill={C.cream} />
+      <circle cx="35" cy="39" r="9" fill={C.cobalt} />
+      <circle cx="65" cy="39" r="9" fill={C.cobalt} />
+      <circle cx="35" cy="39" r="3.6" fill={C.green} />
+      <circle cx="65" cy="39" r="3.6" fill={C.green} />
+      <rect x="44" y="35.5" width="12" height="7" rx="2" fill={C.cobalt} fillOpacity="0.55" />
+      <path d="M33 72 L37 62 H63 L67 72 Z" fill={C.cream} fillOpacity="0.28" />
     </svg>
   );
 }
@@ -73,7 +78,7 @@ export function OgBrand() {
     <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
       <OgLogoMark size={48} />
       <div style={{ display: 'flex', fontSize: 28, color: C.cream }}>
-        Communi<span style={{ color: C.green }}>Tea</span>
+        Lets<span style={{ color: C.green }}>Recap</span>
       </div>
     </div>
   );

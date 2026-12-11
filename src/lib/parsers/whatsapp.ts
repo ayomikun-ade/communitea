@@ -352,7 +352,7 @@ export function applyPrivacyMask(
     if (!options.aliasNames) return name;
     const existing = aliasMap.get(name);
     if (existing) return existing;
-    const alias = `Tea Spiller #${aliasCounter++}`;
+    const alias = `Member #${aliasCounter++}`;
     aliasMap.set(name, alias);
     return alias;
   };

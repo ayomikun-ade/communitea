@@ -9,18 +9,19 @@ import type { RoastLevel } from '@/lib/schema/deck';
 import { saveActiveDeck } from '@/lib/store/deck-session';
 import { ChatFileError, readChatFile, type ChatFile } from '@/lib/parsers/chat-file';
 import {
-  BrewingLoader,
+  RewindLoader,
   BUBBLES_MS,
   pickBubbles,
   READY_MS,
-  type BrewPhase,
+  type LoaderPhase,
   type Bubble,
-} from './BrewingLoader';
+} from './RewindLoader';
 import { WhosWho } from './WhosWho';
 import type { NameMap } from '@/lib/people/names';
+import type { Period } from '@/lib/pipeline/period';
 
-/** Shortest time the brewing cup stays up, so a fast parse doesn't just flash it. */
-const MIN_BREW_MS = 900;
+/** Shortest time the rewind loader stays up, so a fast parse doesn't just flash it. */
+const MIN_LOADER_MS = 900;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** How the story talks about the group. Stored as the existing roast levels. */
@@ -39,15 +40,17 @@ export function UploadZone() {
   const [stripPii, setStripPii] = useState(true);
   const [aliasNames, setAliasNames] = useState(false);
 
-  const [status, setStatus] = useState<'idle' | 'parsing' | 'analyzing' | 'crafting' | 'error'>('idle');
+  const [status, setStatus] = useState<'idle' | 'parsing' | 'analyzing' | 'crafting' | 'error'>(
+    'idle'
+  );
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [showGuide, setShowGuide] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
-  const [brew, setBrew] = useState<BrewPhase | null>(null);
+  const [loader, setLoader] = useState<LoaderPhase | null>(null);
   const [bubbles, setBubbles] = useState<Bubble[]>([]);
-  const brewStartRef = useRef(0);
+  const loaderStartRef = useRef(0);
 
-  /** Pour a few of the chat's messages into the cup, then open the story. */
+  /** Wind a few of the chat's messages onto the tape, then open the story. */
   const finish = async (result: BuildDeckResult) => {
     // The people list (original names, phone numbers) is only for Who's who: not stored.
     saveActiveDeck({ deck: result.deck, parseMeta: result.parseMeta, slices: result.slices });
@@ -55,16 +58,16 @@ export function UploadZone() {
       router.push('/studio');
       return;
     }
-    if (!brewStartRef.current) brewStartRef.current = performance.now();
-    setBrew('brewing');
-    await sleep(Math.max(0, MIN_BREW_MS - (performance.now() - brewStartRef.current)));
+    if (!loaderStartRef.current) loaderStartRef.current = performance.now();
+    setLoader('rewinding');
+    await sleep(Math.max(0, MIN_LOADER_MS - (performance.now() - loaderStartRef.current)));
     const picked = pickBubbles(result.slices.stratifiedSamples);
     if (picked.length > 0) {
       setBubbles(picked);
-      setBrew('bubbles');
+      setLoader('bubbles');
       await sleep(BUBBLES_MS);
     }
-    setBrew('ready');
+    setLoader('ready');
     await sleep(READY_MS);
     router.push('/studio');
   };
@@ -86,8 +89,8 @@ export function UploadZone() {
   } | null>(null);
 
   const askWhosWho = (pending: NonNullable<typeof whosWho>) => {
-    setBrew(null);
-    brewStartRef.current = 0;
+    setLoader(null);
+    loaderStartRef.current = 0;
     setStatus('idle');
     setWhosWho(pending);
   };
@@ -96,12 +99,13 @@ export function UploadZone() {
     text: string,
     fileName: string,
     overrideDateOrder: DateOrder = 'auto',
-    names?: NameMap
+    names?: NameMap,
+    period?: Period
   ) => {
     setErrorMsg(null);
     setStatus('parsing');
-    brewStartRef.current = performance.now();
-    setBrew('brewing');
+    loaderStartRef.current = performance.now();
+    setLoader('rewinding');
 
     const runOnMainThread = (): Promise<BuildDeckResult> =>
       Promise.resolve(
@@ -113,6 +117,7 @@ export function UploadZone() {
             roastLevel,
             privacy: { aliasNames, stripPii },
             names,
+            period,
           },
           (stage) => setStatus(stage)
         )
@@ -148,6 +153,7 @@ export function UploadZone() {
             roastLevel,
             privacy: { aliasNames, stripPii },
             names,
+            period,
           });
         });
       } else {
@@ -155,7 +161,7 @@ export function UploadZone() {
       }
 
       if (result.deck.telemetry.totalMessages === 0) {
-        setBrew(null);
+        setLoader(null);
         setStatus('error');
         setErrorMsg(
           'No WhatsApp messages were detected in this file. Export the chat again and choose "Without Media".'
@@ -163,15 +169,15 @@ export function UploadZone() {
         return;
       }
 
-      // Second read (names chosen): straight to the story.
+      // Second read (names or period chosen): straight to the story.
       if (names) {
         await finish(result);
         return;
       }
 
       if (result.parseMeta.dateOrderAmbiguous && overrideDateOrder === 'auto') {
-        setBrew(null);
-        brewStartRef.current = 0;
+        setLoader(null);
+        loaderStartRef.current = 0;
         setStatus('idle');
         setPendingAmbiguous({ text, fileName, result });
         return;
@@ -179,7 +185,7 @@ export function UploadZone() {
 
       askWhosWho({ text, fileName, dateOrder: overrideDateOrder, result });
     } catch (err) {
-      setBrew(null);
+      setLoader(null);
       setStatus('error');
       setErrorMsg(err instanceof Error ? err.message : 'Something went wrong while parsing.');
     }
@@ -265,7 +271,9 @@ export function UploadZone() {
             <>
               <div className="h-12 w-12 animate-spin rounded-full border-4 border-ink/15 border-t-cobalt" />
               <p className="font-poster mt-4 text-xl">{statusLabel}</p>
-              <p className="mt-1 text-xs font-semibold text-ink/60">On your device. Nothing is uploaded.</p>
+              <p className="mt-1 text-xs font-semibold text-ink/60">
+                On your device. Nothing is uploaded.
+              </p>
             </>
           ) : (
             <>
@@ -315,7 +323,9 @@ export function UploadZone() {
           className="inline-flex items-center gap-1 font-semibold text-cream/60 hover:text-cream"
         >
           How do I export a chat?
-          <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showGuide ? 'rotate-180' : ''}`} />
+          <ChevronDown
+            className={`h-3.5 w-3.5 transition-transform ${showGuide ? 'rotate-180' : ''}`}
+          />
         </button>
       </div>
 
@@ -338,7 +348,9 @@ export function UploadZone() {
             <p className="mt-1.5 text-[11px] text-cream/45">{tone.hint}</p>
           </div>
           <div>
-            <p className="mb-2 text-[11px] font-black uppercase tracking-widest text-peri">Privacy</p>
+            <p className="mb-2 text-[11px] font-black uppercase tracking-widest text-peri">
+              Privacy
+            </p>
             <div className="flex flex-wrap gap-1.5">
               <ChipButton on={stripPii} onClick={() => setStripPii((v) => !v)}>
                 Hide links &amp; phones
@@ -357,8 +369,8 @@ export function UploadZone() {
             <p className="font-poster text-sm text-cream">iPhone</p>
             <p className="mt-1 text-cream/60">
               Open the group → tap the group name → <strong>Export Chat</strong> → choose{' '}
-              <strong>Without Media</strong> → save to Files, then drop the <code>.zip</code> here as
-              it is.
+              <strong>Without Media</strong> → save to Files, then drop the <code>.zip</code> here
+              as it is.
             </p>
           </div>
           <div>
@@ -377,7 +389,9 @@ export function UploadZone() {
           <div className="flex items-start gap-3">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-peri" />
             <div className="flex-1">
-              <p className="text-sm font-bold text-cream">Date order looks ambiguous (all days ≤ 12)</p>
+              <p className="text-sm font-bold text-cream">
+                Date order looks ambiguous (all days ≤ 12)
+              </p>
               <p className="mt-1 text-xs text-cream/70">
                 We parsed{' '}
                 <span className="font-mono-code font-bold">
@@ -418,19 +432,22 @@ export function UploadZone() {
         <WhosWho
           groupName={whosWho.result.deck.meta.groupName}
           people={whosWho.result.people}
+          periods={whosWho.result.periods}
+          peopleByPeriod={whosWho.result.peopleByPeriod}
           aliasNames={aliasNames}
           onBack={() => setWhosWho(null)}
-          onConfirm={(names) => {
+          onConfirm={(names, period) => {
             const { text, fileName, dateOrder, result } = whosWho;
             setWhosWho(null);
-            if (Object.keys(names).length > 0) void runPipeline(text, fileName, dateOrder, names);
-            else void finish(result);
+            if (Object.keys(names).length > 0 || period !== 'all') {
+              void runPipeline(text, fileName, dateOrder, names, period);
+            } else void finish(result);
           }}
         />
       )}
 
-      {brew && (
-        <BrewingLoader phase={brew} status={statusLabel ?? 'Pouring…'} bubbles={bubbles} />
+      {loader && (
+        <RewindLoader phase={loader} status={statusLabel ?? 'Rewinding…'} bubbles={bubbles} />
       )}
 
       {/* Error */}
@@ -439,7 +456,6 @@ export function UploadZone() {
           {errorMsg}
         </div>
       )}
-
     </div>
   );
 }

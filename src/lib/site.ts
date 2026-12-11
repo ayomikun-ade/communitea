@@ -1,6 +1,6 @@
-/** Who runs CommuniTea and how to reach them. Shown in the footer and the legal pages. */
+/** Who runs LetsRecap and how to reach them. Shown in the footer and the legal pages. */
 export const SITE = {
-  name: 'CommuniTea',
+  name: 'LetsRecap',
   creator: { name: 'Ayomikun', url: 'https://www.ayomikun.me/' },
   /** Optional support inbox. Without it, contact links go to the creator's website. */
   supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || null,

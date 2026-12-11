@@ -19,7 +19,7 @@ import {
   Volume2,
   VolumeX,
 } from '@/components/ui/icons';
-import { CommuniTeaSynth } from '@/lib/audio/synth';
+import { RecapSynth } from '@/lib/audio/synth';
 import type { DeckJSON, HighSignalSlices } from '@/lib/schema/deck';
 import { chatFingerprint } from '@/lib/pro/fingerprint';
 import { loadPass, savePass, takePendingCheckout, type ProPass } from '@/lib/pro/client';
@@ -84,7 +84,7 @@ export function StoryPlayer({
   const [wipe, setWipe] = useState<{ phase: WipePhase; dir: 1 | -1; run: number } | null>(null);
 
   const router = useRouter();
-  const synthRef = useRef<CommuniTeaSynth | null>(null);
+  const synthRef = useRef<RecapSynth | null>(null);
   const fingerprint = useMemo(() => chatFingerprint(deck.telemetry), [deck.telemetry]);
   // The AI roast can add a slide, so the list follows the deck.
   const slides = useMemo(() => storySlides(deck), [deck]);
@@ -138,7 +138,7 @@ export function StoryPlayer({
   }, []);
 
   useEffect(() => {
-    const synth = new CommuniTeaSynth();
+    const synth = new RecapSynth();
     synthRef.current = synth;
     return () => {
       synth.dispose();
