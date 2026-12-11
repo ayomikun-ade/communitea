@@ -100,7 +100,8 @@ export function UploadZone() {
     fileName: string,
     overrideDateOrder: DateOrder = 'auto',
     names?: NameMap,
-    period?: Period
+    period?: Period,
+    kind?: 'group' | 'duo'
   ) => {
     setErrorMsg(null);
     setStatus('parsing');
@@ -118,6 +119,7 @@ export function UploadZone() {
             privacy: { aliasNames, stripPii },
             names,
             period,
+            kind,
           },
           (stage) => setStatus(stage)
         )
@@ -154,6 +156,7 @@ export function UploadZone() {
             privacy: { aliasNames, stripPii },
             names,
             period,
+            kind,
           });
         });
       } else {
@@ -435,12 +438,15 @@ export function UploadZone() {
           periods={whosWho.result.periods}
           peopleByPeriod={whosWho.result.peopleByPeriod}
           aliasNames={aliasNames}
+          kind={whosWho.result.deck.meta.kind ?? 'group'}
+          canChooseKind={whosWho.result.twoPeople}
           onBack={() => setWhosWho(null)}
-          onConfirm={(names, period) => {
+          onConfirm={(names, period, kind) => {
             const { text, fileName, dateOrder, result } = whosWho;
             setWhosWho(null);
-            if (Object.keys(names).length > 0 || period !== 'all') {
-              void runPipeline(text, fileName, dateOrder, names, period);
+            const kindChanged = kind !== (result.deck.meta.kind ?? 'group');
+            if (Object.keys(names).length > 0 || period !== 'all' || kindChanged) {
+              void runPipeline(text, fileName, dateOrder, names, period, kind);
             } else void finish(result);
           }}
         />

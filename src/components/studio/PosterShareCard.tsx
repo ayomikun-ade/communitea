@@ -2,6 +2,7 @@
 
 import { forwardRef, useMemo } from 'react';
 import type { DeckJSON } from '@/lib/schema/deck';
+import { deckTitle } from '@/lib/deck/kind';
 import type { ExportAspectRatio } from '@/lib/export/png-exporter';
 import { sanitizeDeckForDisplay } from '@/lib/text/emoji';
 import { C, Orbits, Starburst, TapeBand } from '@/components/poster/motifs';
@@ -40,8 +41,9 @@ export const PosterShareCard = forwardRef<
       .join(' • ') + ' •';
 
   // By overall length, then shrunk so the longest word fits on one line (caps ≈ 0.86em/char).
-  const byLength = meta.groupName.length > 16 ? (wide ? 6.5 : 10) : wide ? 8.5 : 13;
-  const longestWord = Math.max(1, ...meta.groupName.split(/\s+/).map((w) => w.length));
+  const title = deckTitle(deck);
+  const byLength = title.length > 16 ? (wide ? 6.5 : 10) : wide ? 8.5 : 13;
+  const longestWord = Math.max(1, ...title.split(/\s+/).map((w) => w.length));
   const usable = wide ? 58 : 84; // cqw available for the title
   const nameSize = Math.min(byLength, usable / (longestWord * 0.86));
 
@@ -134,7 +136,7 @@ export const PosterShareCard = forwardRef<
                 marginTop: '1cqw',
               }}
             >
-              {meta.groupName}
+              {title}
             </h2>
             <p
               className="font-poster leading-none"

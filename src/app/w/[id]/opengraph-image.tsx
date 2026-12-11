@@ -2,6 +2,7 @@ import { ImageResponse } from 'next/og';
 import { getDemoDeck } from '@/lib/demo/demos';
 import { deckStorage } from '@/lib/storage';
 import { stripEmoji } from '@/lib/text/emoji';
+import { deckTitle } from '@/lib/deck/kind';
 import { C, OG_SIZE, OgBrand, posterFontOptions, starPoints } from '@/lib/og/shared';
 
 export const runtime = 'nodejs';
@@ -19,7 +20,7 @@ export default async function OpenGraphImage({
   const record = demo ? null : await deckStorage.get(id);
   const deck = demo ?? record?.deck ?? null;
 
-  const groupName = stripEmoji(deck?.meta.groupName ?? '') || 'LETSRECAP';
+  const groupName = stripEmoji(deck ? deckTitle(deck) : '') || 'LETSRECAP';
   const chaosRank = stripEmoji(deck?.narrative.chaosRank ?? 'Group chat recap');
   const chaosScore = deck?.narrative.chaosScore ?? 85;
   const totalMessages = deck?.telemetry.totalMessages.toLocaleString() ?? '0';

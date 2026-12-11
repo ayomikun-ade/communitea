@@ -1,8 +1,7 @@
 import type { DeckJSON, DeckStory } from '@/lib/schema/deck';
 
 // Pictographs plus the joiners / modifiers that glue multi-codepoint emoji together.
-const EMOJI_RE =
-  /(?:\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}]|[\u{1F3FB}-\u{1F3FF}]|‍|️|⃣)+/gu;
+const EMOJI_RE = /(?:\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}]|[\u{1F3FB}-\u{1F3FF}]|‍|️|⃣)+/gu;
 
 /** Remove emoji from free text, tidying the whitespace they leave behind. */
 export function stripEmoji(text: string): string {
@@ -89,12 +88,17 @@ function sanitizeStory(
           Object.entries(story.captions).map(([k, v]) => [k, v ? s(v) || undefined : undefined])
         ) as DeckStory['captions'])
       : undefined,
-    loudestDays: story.loudestDays?.map((d) => ({ ...d, title: s(d.title), summary: s(d.summary) })),
+    loudestDays: story.loudestDays?.map((d) => ({
+      ...d,
+      title: s(d.title),
+      summary: s(d.summary),
+    })),
     mvp: story.mvp ? { name: name(story.mvp.name), headline: s(story.mvp.headline) } : undefined,
     duoNicknames: story.duoNicknames?.map((d) => ({
       a: name(d.a),
       b: name(d.b),
       nickname: s(d.nickname),
     })),
+    versus: story.versus?.map((v) => ({ id: v.id, line: s(v.line) })).filter((v) => v.line),
   };
 }

@@ -6,6 +6,7 @@ import type { DeckJSON } from '@/lib/schema/deck';
 import { StoryPlayer } from '@/components/studio/StoryPlayer';
 import { BuiltBy, TipLink } from '@/components/brand/SiteFooter';
 import { stripEmoji } from '@/lib/text/emoji';
+import { deckTitle } from '@/lib/deck/kind';
 
 async function resolveHostedDeck(
   id: string
@@ -33,7 +34,7 @@ export async function generateMetadata({
     };
   }
   const { deck } = resolved;
-  const group = stripEmoji(deck.meta.groupName).trim() || 'Group chat';
+  const group = stripEmoji(deckTitle(deck)).trim() || 'Group chat';
   const title = `${group} — LetsRecap`;
   const description = `${deck.narrative.chaosRank} (${deck.narrative.chaosScore}/100) • ${deck.telemetry.totalMessages.toLocaleString()} messages across ${deck.telemetry.activeDays} days.`;
 

@@ -19,6 +19,8 @@ export function WhosWho({
   periods = [],
   peopleByPeriod = {},
   aliasNames,
+  kind: detectedKind = 'group',
+  canChooseKind = false,
   onConfirm,
   onBack,
 }: {
@@ -28,11 +30,16 @@ export function WhosWho({
   periods?: PeriodOption[];
   peopleByPeriod?: Record<string, PersonSummary[]>;
   aliasNames: boolean;
+  /** What the app guessed this chat is. */
+  kind?: 'group' | 'duo';
+  /** Only two people talk, so offer "group chat" or "just the two of us". */
+  canChooseKind?: boolean;
   /** `names` holds only the entries that differ from the defaults. */
-  onConfirm: (names: NameMap, period: Period) => void;
+  onConfirm: (names: NameMap, period: Period, kind: 'group' | 'duo') => void;
   onBack: () => void;
 }) {
   const [period, setPeriod] = useState<Period>('all');
+  const [kind, setKind] = useState<'group' | 'duo'>(detectedKind);
   const people = peopleByPeriod[period] ?? allTimePeople;
   const you = people.find((p) => p.isYou && p.messages === 0);
   const rows = people.filter((p) => p !== you);
@@ -81,7 +88,7 @@ export function WhosWho({
       const typed = (names[mine.raw] ?? '').trim() || mine.label;
       out[you.raw] = canonical.get(key(typed)) ?? typed;
     }
-    onConfirm(out, period);
+    onConfirm(out, period, canChooseKind ? kind : 'group');
   };
 
   if (!mounted) return null;
@@ -94,7 +101,11 @@ export function WhosWho({
       className="fixed inset-0 z-60 flex flex-col bg-navy text-cream"
     >
       <div className="mx-auto flex w-full max-w-xl flex-1 flex-col overflow-hidden px-5 pt-8 sm:pt-12">
-        <p className="text-[11px] font-black uppercase tracking-[0.2em] text-peri">{groupName}</p>
+        <p className="text-[11px] font-black uppercase tracking-[0.2em] text-peri">
+          {canChooseKind && kind === 'duo'
+            ? rows.map((p) => (names[p.raw] ?? '').trim() || p.label).join(' & ')
+            : groupName}
+        </p>
         <h2
           id="whos-who-title"
           ref={headingRef}
@@ -140,6 +151,51 @@ export function WhosWho({
                       className={`block text-[10px] font-bold ${on ? 'text-ink/70' : 'text-cream/50'}`}
                     >
                       {p.messages.toLocaleString()} messages
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+        {canChooseKind && (
+          <div className="mt-4">
+            <p
+              id="kind-label"
+              className="text-[11px] font-black uppercase tracking-[0.2em] text-cream/50"
+            >
+              This chat is
+            </p>
+            <div
+              role="radiogroup"
+              aria-labelledby="kind-label"
+              className="mt-2 flex flex-wrap gap-2"
+            >
+              {(
+                [
+                  ['duo', 'Just the two of us', 'A head-to-head story'],
+                  ['group', 'A group chat', 'The group story'],
+                ] as const
+              ).map(([id, label, hint]) => {
+                const on = kind === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => setKind(id)}
+                    className={`rounded-full px-4 py-2 text-left transition-colors ${
+                      on
+                        ? 'bg-acid text-ink'
+                        : 'border border-cream/20 text-cream/80 hover:border-cream/50'
+                    }`}
+                  >
+                    <span className="block text-sm font-black leading-tight">{label}</span>
+                    <span
+                      className={`block text-[10px] font-bold ${on ? 'text-ink/70' : 'text-cream/50'}`}
+                    >
+                      {hint}
                     </span>
                   </button>
                 );

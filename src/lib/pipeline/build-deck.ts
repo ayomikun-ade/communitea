@@ -10,6 +10,7 @@ import {
   type PersonSummary,
 } from '@/lib/people/names';
 import { chatFingerprint } from '@/lib/pro/fingerprint';
+import { detectChatKind } from '@/lib/deck/kind';
 import { filterByPeriod, periodOptions, type Period, type PeriodOption } from './period';
 
 export interface BuildDeckOptions {
@@ -22,6 +23,9 @@ export interface BuildDeckOptions {
   names?: NameMap;
   /** Which stretch of the chat to recap (default: all time). */
   period?: Period;
+  /** Group or one-to-one, as chosen in Who's who (default: detected). Only applies when
+   *  exactly two people talk; a bigger chat is always a group. */
+  kind?: 'group' | 'duo';
 }
 
 export interface BuildDeckResult {
@@ -34,6 +38,8 @@ export interface BuildDeckResult {
   periods: PeriodOption[];
   /** Who's who for each period, so switching period doesn't need another read. */
   peopleByPeriod: Record<string, PersonSummary[]>;
+  /** Exactly two people talk, so Who's who can offer "group" or "just the two of us". */
+  twoPeople: boolean;
 }
 
 export function buildDeckFromWhatsAppText(
@@ -69,6 +75,9 @@ export function buildDeckFromWhatsAppText(
   onProgress?.('crafting');
   const roastLevel = options.roastLevel ?? 'unhinged';
   const groupName = masked.meta.inferredGroupName ?? 'GROUP CHAT';
+  // Decided on the whole chat, so every period of it is told the same way.
+  const twoPeople = new Set(rawParsed.messages.map((m) => m.sender)).size === 2;
+  const kind = twoPeople ? (options.kind ?? detectChatKind(rawParsed, options.fileName)) : 'group';
   const narrative = generateDeterministicNarrative({
     groupName,
     telemetry: analytics.telemetry,
@@ -77,6 +86,7 @@ export function buildDeckFromWhatsAppText(
     lexicon: analytics.lexicon,
     slices: analytics.slices,
     roastLevel,
+    kind,
   });
 
   const deck: DeckJSON = {
@@ -87,6 +97,7 @@ export function buildDeckFromWhatsAppText(
       dateRange: analytics.dateRange,
       theme: 'poster',
       roastLevel,
+      ...(kind === 'duo' ? { kind } : {}),
       ...(period.id === 'all' ? {} : { period: { id: period.id, label: period.label } }),
       generatedAt: new Date().toISOString(),
     },
@@ -109,6 +120,7 @@ export function buildDeckFromWhatsAppText(
     slices: analytics.slices,
     people,
     periods,
+    twoPeople,
     peopleByPeriod: Object.fromEntries(
       periods.map((p) => [
         p.id,

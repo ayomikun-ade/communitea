@@ -29,6 +29,7 @@ const NarrativeRequestSchema = z.object({
   passRef: z.string().min(4),
   groupName: z.string().min(1),
   roastLevel: RoastLevelSchema,
+  kind: z.enum(['group', 'duo']).optional(),
   telemetry: DeckTelemetrySchema,
   leaderboard: z.array(LeaderboardEntrySchema),
   duos: z.array(DuoEntrySchema),

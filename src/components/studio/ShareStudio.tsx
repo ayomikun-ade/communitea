@@ -19,6 +19,7 @@ import {
 import type { DeckJSON, HighSignalSlices } from '@/lib/schema/deck';
 import { stripEmoji } from '@/lib/text/emoji';
 import { TipLink } from '@/components/brand/SiteFooter';
+import { deckTitle, isDuoDeck } from '@/lib/deck/kind';
 import { formatWhatsAppReceipt } from '@/lib/export/whatsapp-receipt';
 import { exportNodeToPng, type ExportAspectRatio } from '@/lib/export/png-exporter';
 import type { DeckTTL } from '@/lib/storage/types';
@@ -67,7 +68,10 @@ export function ShareStudio({
   quiz,
 }: ShareStudioProps) {
   const fingerprint = useMemo(() => chatFingerprint(deck.telemetry), [deck.telemetry]);
-  const safeName = deck.meta.groupName.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'letsrecap';
+  const safeName =
+    deckTitle(deck)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-') || 'letsrecap';
   // The PNG share card is free for everyone (it's what spreads the app). Free users can also
   // download FREE_SLIDES slides of their choice; the full story pack is Pro.
   const canStoryPack = !!pass;
@@ -260,8 +264,9 @@ export function ShareStudio({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           passRef: pass.reference,
-          groupName: deck.meta.groupName,
+          groupName: deckTitle(deck),
           roastLevel: deck.meta.roastLevel,
+          ...(isDuoDeck(deck) ? { kind: 'duo' } : {}),
           telemetry: deck.telemetry,
           leaderboard: deck.leaderboard,
           duos: deck.duos,
@@ -542,7 +547,7 @@ export function ShareStudio({
           <Panel title="The group quiz" icon={Trophy}>
             <p className="font-poster text-2xl leading-[0.95] text-cream">
               Think you know{' '}
-              <span className="text-acid">{stripEmoji(deck.meta.groupName) || 'the group'}</span>?
+              <span className="text-acid">{stripEmoji(deckTitle(deck)) || 'the group'}</span>?
             </p>
             <p className="mt-2 text-sm text-cream/70">
               {quiz.best !== null

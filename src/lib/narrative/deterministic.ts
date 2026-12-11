@@ -9,14 +9,31 @@ function computeChaosScore(input: NarrativeInput): number {
   const nightRatio = nightMsgs / telemetry.totalMessages;
   const densityScore = Math.min(35, telemetry.avgMessagesPerDay * 0.9);
   const mediaScore = Math.min(20, telemetry.mediaPct * 0.55);
-  const spikeScore = Math.min(20, (telemetry.loudestDay.count / Math.max(1, telemetry.avgMessagesPerDay)) * 2.2);
+  const spikeScore = Math.min(
+    20,
+    (telemetry.loudestDay.count / Math.max(1, telemetry.avgMessagesPerDay)) * 2.2
+  );
   const loreScore = Math.min(10, slices.renames.length * 2.5 + slices.polls.length * 2);
   const nightScore = Math.min(15, nightRatio * 65);
 
-  return Math.max(18, Math.min(99, Math.round(densityScore + mediaScore + spikeScore + loreScore + nightScore)));
+  return Math.max(
+    18,
+    Math.min(99, Math.round(densityScore + mediaScore + spikeScore + loreScore + nightScore))
+  );
 }
 
-function pickChaosRank(score: number, roastLevel: RoastLevel): string {
+function pickChaosRank(score: number, roastLevel: RoastLevel, duo = false): string {
+  if (duo) {
+    if (roastLevel === 'wholesome') {
+      if (score >= 75) return 'Ride-or-Die Duo';
+      if (score >= 50) return 'Cozy Two-Person Club';
+      return 'Steady Pen Pals';
+    }
+    if (score >= 85) return 'Certified Yap Duo';
+    if (score >= 70) return '3AM Co-Conspirators';
+    if (score >= 50) return 'Two-Person Chaos Club';
+    return 'Low-Key Pen Pals';
+  }
   if (roastLevel === 'wholesome') {
     if (score >= 80) return 'Peak Rewind Material';
     if (score >= 60) return 'Cozy Chaos Collective';
@@ -30,10 +47,20 @@ function pickChaosRank(score: number, roastLevel: RoastLevel): string {
 
 function buildTagline(input: NarrativeInput, roastLevel: RoastLevel): string {
   const { telemetry, leaderboard } = input;
+  if (input.kind === 'duo' && leaderboard.length === 2) {
+    const [a, b] = leaderboard.map((m) => m.name);
+    const total = telemetry.totalMessages.toLocaleString();
+    if (roastLevel === 'wholesome') {
+      return `${a} and ${b}: ${total} messages and ${telemetry.activeDays} days of showing up for each other.`;
+    }
+    if (roastLevel === 'chaos') return `${a} vs ${b}: ${total} receipts and zero impulse control.`;
+    return `${a} and ${b}: ${total} messages, ${telemetry.activeDays} days, no off switch.`;
+  }
   const members = telemetry.activeMembers;
   const departed = telemetry.departedMembers;
   const mvp = leaderboard[0]?.name ?? 'the group';
-  const departedPart = departed > 0 ? `, ${departed} departed legend${departed > 1 ? 's' : ''}` : '';
+  const departedPart =
+    departed > 0 ? `, ${departed} departed legend${departed > 1 ? 's' : ''}` : '';
 
   if (roastLevel === 'wholesome') {
     return `${members} friends${departedPart}, ${telemetry.totalMessages.toLocaleString()} moments shared — led by ${mvp}.`;
@@ -70,15 +97,93 @@ function buildArchetype(
   return { archetype: 'Chaos Catalyst', badge: 'VIBE' };
 }
 
+/**
+ * Head-to-head awards for a one-to-one chat: each goes to one of the two, for something
+ * the numbers can settle (no "Inseparable Duo" for the only possible pair).
+ */
+function duoAwards(input: NarrativeInput): DeckNarrative['awards'] {
+  const [a, b] = input.leaderboard;
+  const wholesome = input.roastLevel === 'wholesome';
+  const awards: DeckNarrative['awards'] = [];
+  const more = (pick: (m: typeof a) => number | undefined) => {
+    const x = pick(a) ?? 0;
+    const y = pick(b) ?? 0;
+    return x === y ? null : x > y ? { win: a, lose: b, x, y } : { win: b, lose: a, x: y, y: x };
+  };
+
+  const starts = more((m) => m.starts);
+  if (starts && starts.x > 0) {
+    const total = starts.x + starts.y;
+    awards.push({
+      award: wholesome ? 'Always Reaches Out' : 'Texts First',
+      emoji: '📲',
+      winner: starts.win.name,
+      reason: `Started ${starts.x.toLocaleString()} of ${total.toLocaleString()} conversations.`,
+    });
+  }
+
+  if (a.replyMins !== undefined && b.replyMins !== undefined && a.replyMins !== b.replyMins) {
+    const [fast, slow] = a.replyMins < b.replyMins ? [a, b] : [b, a];
+    awards.push({
+      award: wholesome ? 'Always There' : 'Fastest Thumbs',
+      emoji: '⚡',
+      winner: fast.name,
+      reason: `Replies in ${formatMins(fast.replyMins!)}, against ${formatMins(slow.replyMins!)} from ${slow.name}.`,
+    });
+  }
+
+  const doubles = more((m) => m.doubleTexts);
+  if (doubles && doubles.x > 0) {
+    awards.push({
+      award: wholesome ? 'Never Gives Up' : 'Double Texter',
+      emoji: '🔁',
+      winner: doubles.win.name,
+      reason: `Followed up on their own message ${doubles.x.toLocaleString()} times with no reply.`,
+    });
+  }
+
+  const night = more((m) => m.night);
+  if (night && night.x > 0) {
+    awards.push({
+      award: 'Night Owl',
+      emoji: '🦉',
+      winner: night.win.name,
+      reason: `${night.x.toLocaleString()} messages between midnight and 5am.`,
+    });
+  }
+
+  if (awards.length < 4) {
+    const essays = more((m) => m.avgLength);
+    if (essays) {
+      awards.push({
+        award: wholesome ? 'Deep Thinker' : 'Thinkpiece Author',
+        emoji: '📜',
+        winner: essays.win.name,
+        reason: `Averages ${essays.x} characters a message, against ${essays.y} from ${essays.lose.name}.`,
+      });
+    }
+  }
+  return awards.slice(0, 4);
+}
+
+/** "under a minute" / "4 min" / "2 hours". */
+export function formatMins(mins: number): string {
+  if (mins < 1) return 'under a minute';
+  if (mins < 60) return `${Math.round(mins)} min`;
+  const h = Math.round(mins / 6) / 10;
+  return `${h} ${h === 1 ? 'hour' : 'hours'}`;
+}
+
 export function generateDeterministicNarrative(input: NarrativeInput): DeckNarrative {
   const { telemetry, leaderboard, duos, lexicon, slices, roastLevel } = input;
   const chaosScore = computeChaosScore(input);
-  const chaosRank = pickChaosRank(chaosScore, roastLevel);
+  const duo = input.kind === 'duo' && leaderboard.length === 2;
+  const chaosRank = pickChaosRank(chaosScore, roastLevel, duo);
   const tagline = buildTagline(input, roastLevel);
 
-  const awards: DeckNarrative['awards'] = [];
+  const awards: DeckNarrative['awards'] = duo ? duoAwards(input) : [];
   const mvp = leaderboard[0];
-  if (mvp) {
+  if (mvp && !duo) {
     awards.push({
       award: roastLevel === 'chaos' ? 'Unemployed / Chat MVP' : 'Chat MVP',
       emoji: '👑',
@@ -88,7 +193,7 @@ export function generateDeterministicNarrative(input: NarrativeInput): DeckNarra
   }
 
   const stickerKing = [...leaderboard].sort((a, b) => b.stickers - a.stickers)[0];
-  if (stickerKing && stickerKing.stickers > 0) {
+  if (!duo && stickerKing && stickerKing.stickers > 0) {
     awards.push({
       award: 'Sticker Menace',
       emoji: '🎭',
@@ -100,7 +205,7 @@ export function generateDeterministicNarrative(input: NarrativeInput): DeckNarra
   const novelist = [...leaderboard]
     .filter((m) => m.messages >= 5)
     .sort((a, b) => b.avgLength - a.avgLength)[0];
-  if (novelist) {
+  if (novelist && !duo) {
     awards.push({
       award: roastLevel === 'wholesome' ? 'Deep Thinker' : 'Thinkpiece Author',
       emoji: '📜',
@@ -109,7 +214,7 @@ export function generateDeterministicNarrative(input: NarrativeInput): DeckNarra
     });
   }
 
-  if (duos[0]) {
+  if (duos[0] && !duo) {
     awards.push({
       award: 'Inseparable Duo',
       emoji: '⚡',
@@ -188,8 +293,11 @@ export function generateDeterministicNarrative(input: NarrativeInput): DeckNarra
   }
 
   // Grounded quotes from real snippets
-  const quotePool = [...slices.longestMessages, ...slices.loudestDaysSnippets, ...slices.stratifiedSamples]
-    .filter((s) => s.text.length >= 18 && s.text.length <= 160);
+  const quotePool = [
+    ...slices.longestMessages,
+    ...slices.loudestDaysSnippets,
+    ...slices.stratifiedSamples,
+  ].filter((s) => s.text.length >= 18 && s.text.length <= 160);
   const seenSenders = new Set<string>();
   const quotes: DeckNarrative['quotes'] = [];
   for (const q of quotePool) {

@@ -7,6 +7,7 @@ import { C, Starburst, TapeBand } from '@/components/poster/motifs';
 import type { DeckJSON } from '@/lib/schema/deck';
 import { buildQuiz, scoreTitle } from '@/lib/quiz/generate';
 import { stripEmoji } from '@/lib/text/emoji';
+import { deckTitle, isDuoDeck } from '@/lib/deck/kind';
 import { SITE } from '@/lib/site';
 
 const bestKey = (id: string) => `communitea:quiz:${id}`;
@@ -44,7 +45,10 @@ interface QuizDialogProps {
 /** "How well do you know the group?" A Pro share-link extra, played one question at a time. */
 export function QuizDialog({ deck, shareUrl, onClose }: QuizDialogProps) {
   const questions = useMemo(() => buildQuiz(deck), [deck]);
-  const groupName = stripEmoji(deck.meta.groupName) || 'the group';
+  const groupName = stripEmoji(deckTitle(deck)) || 'the group';
+  // Where the score goes: "the group", or "the chat" for a one-to-one chat.
+  const duo = isDuoDeck(deck);
+  const where = duo ? 'the chat' : 'the group';
   const [stage, setStage] = useState<Stage>('intro');
   const [name, setName] = useState('');
   const [idx, setIdx] = useState(0);
@@ -113,7 +117,7 @@ export function QuizDialog({ deck, shareUrl, onClose }: QuizDialogProps) {
     setStage('done');
   }
 
-  const shareText = `${player} scored ${score}/${total} on ${quizOf(groupName)}. Think you know the group better? ${shareUrl}`;
+  const shareText = `${player} scored ${score}/${total} on ${quizOf(groupName)}. ${duo ? 'Think you know us better?' : 'Think you know the group better?'} ${shareUrl}`;
   const fileName = `${groupName}-quiz-${player}`.replace(/[^\w-]+/g, '-').toLowerCase();
 
   async function cardPng(): Promise<string | null> {
@@ -137,7 +141,7 @@ export function QuizDialog({ deck, shareUrl, onClose }: QuizDialogProps) {
       a.download = `${fileName}.png`;
       a.href = url;
       a.click();
-      setNotice('Image saved. Post it in the group.');
+      setNotice(`Image saved. Post it in ${where}.`);
     } catch {
       setNotice('Couldn’t make the image. Try again, or copy the text instead.');
     } finally {
@@ -185,9 +189,9 @@ export function QuizDialog({ deck, shareUrl, onClose }: QuizDialogProps) {
       setNotice(
         copied
           ? win
-            ? 'Copied your score. WhatsApp opened in a new tab: pick the group and send.'
-            : 'Copied your score. Paste it in the group chat.'
-          : 'WhatsApp opened in a new tab: pick the group and send.'
+            ? `Copied your score. WhatsApp opened in a new tab: pick ${where} and send.`
+            : `Copied your score. Paste it in ${where}.`
+          : `WhatsApp opened in a new tab: pick ${where} and send.`
       );
     } finally {
       setBusy(false);
@@ -235,7 +239,7 @@ export function QuizDialog({ deck, shareUrl, onClose }: QuizDialogProps) {
             className="flex flex-1 flex-col"
           >
             <p className="text-[11px] font-black tracking-[0.2em] text-peri uppercase">
-              The group quiz
+              {duo ? 'The quiz' : 'The group quiz'}
             </p>
             <h2
               id="quiz-title"
@@ -249,8 +253,7 @@ export function QuizDialog({ deck, shareUrl, onClose }: QuizDialogProps) {
               style={{ animationDelay: '120ms' }}
               className="mt-3 text-sm text-cream/70"
             >
-              {total} questions about the chat. At the end you get a score card to send to the
-              group.
+              {total} questions about the chat. At the end you get a score card to send to {where}.
             </p>
             {best !== null && (
               <p className="mt-2 text-sm font-semibold text-peri">
@@ -272,7 +275,7 @@ export function QuizDialog({ deck, shareUrl, onClose }: QuizDialogProps) {
               onChange={(e) => setName(e.target.value)}
               maxLength={24}
               autoComplete="given-name"
-              placeholder="What does the group call you?"
+              placeholder={duo ? 'What do they call you?' : 'What does the group call you?'}
               className="mt-2 w-full rounded-2xl border border-cream/15 bg-ink px-4 py-3.5 text-lg font-bold text-cream outline-none placeholder:font-semibold placeholder:text-cream/30 focus:border-acid"
             />
             <button
@@ -388,7 +391,7 @@ export function QuizDialog({ deck, shareUrl, onClose }: QuizDialogProps) {
                 className="inline-flex items-center justify-center gap-2 rounded-full bg-acid px-6 py-3.5 text-sm font-black text-ink transition hover:brightness-110 disabled:opacity-60"
               >
                 <Send className="h-4 w-4" />
-                Send my score to the group
+                Send my score to {where}
               </button>
               <div className="grid grid-cols-2 gap-2">
                 <button
@@ -405,7 +408,7 @@ export function QuizDialog({ deck, shareUrl, onClose }: QuizDialogProps) {
                   onClick={async () =>
                     setNotice(
                       (await copyText())
-                        ? 'Copied. Paste it in the group chat.'
+                        ? `Copied. Paste it in ${where}.`
                         : 'Couldn’t copy. Try Save image instead.'
                     )
                   }

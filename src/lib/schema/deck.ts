@@ -28,6 +28,8 @@ export const DeckMetaSchema = z.object({
   roastLevel: RoastLevelSchema,
   /** The stretch of chat this recap covers (absent = all time). */
   period: z.object({ id: z.string().max(12), label: z.string().max(40) }).optional(),
+  /** 'duo' for a one-to-one chat (two people, no group events). Absent = group. */
+  kind: z.enum(['group', 'duo']).optional(),
   /** 'ai' once a Pro AI roast has replaced the built-in narrative. */
   narrativeSource: z.enum(['deterministic', 'ai']).optional(),
   generatedAt: z.string(),
@@ -101,6 +103,15 @@ export const LeaderboardEntrySchema = z.object({
   stickerRate: z.number().nonnegative(),
   avgLength: z.number().nonnegative(),
   activeDays: z.number().int().nonnegative(),
+  // Head-to-head stats (shown for one-to-one chats). Older decks don't have them.
+  /** Conversations they started (first message after 6+ quiet hours). */
+  starts: z.number().int().nonnegative().optional(),
+  /** Median minutes to reply to the other person (replies within 12 hours). */
+  replyMins: z.number().nonnegative().optional(),
+  /** Follow-ups sent 30+ minutes after their own message with no reply in between. */
+  doubleTexts: z.number().int().nonnegative().optional(),
+  /** Messages sent between midnight and 5am. */
+  night: z.number().int().nonnegative().optional(),
 });
 
 export const DuoEntrySchema = z.object({
@@ -129,6 +140,10 @@ export const RenameEventSchema = z.object({
   from: z.string().optional(),
   to: z.string(),
 });
+
+/** The head-to-head stats compared in a one-to-one chat, in slide order. */
+export const VERSUS_STATS = ['first', 'reply', 'double', 'night', 'length', 'media'] as const;
+export type VersusStat = (typeof VERSUS_STATS)[number];
 
 /** Slides that can carry a one-line AI caption explaining the stat. */
 export const CAPTION_SLIDES = [
@@ -159,6 +174,10 @@ export const DeckStorySchema = z.object({
   ),
   mvp: lenient(z.object({ name: z.string(), headline: z.string() })),
   duoNicknames: lenient(z.array(z.object({ a: z.string(), b: z.string(), nickname: z.string() }))),
+  /** One-to-one chats: a one-line verdict per head-to-head stat. */
+  versus: lenient(
+    z.array(z.object({ id: z.enum(VERSUS_STATS), line: z.string() })).max(VERSUS_STATS.length)
+  ),
 });
 
 export const DeckNarrativeSchema = z.object({

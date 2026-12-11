@@ -9,7 +9,9 @@ import {
   type ReactNode,
 } from 'react';
 import { Send } from '@/components/ui/icons';
-import type { CaptionSlide, DeckJSON } from '@/lib/schema/deck';
+import type { CaptionSlide, DeckJSON, LeaderboardEntry, VersusStat } from '@/lib/schema/deck';
+import { deckTitle, duoPair, isDuoDeck } from '@/lib/deck/kind';
+import { formatMins } from '@/lib/narrative/deterministic';
 import { AwardIcon } from '@/components/poster/AwardIcon';
 import { CountUp } from '@/components/poster/CountUp';
 import { EmojiArt } from '@/components/poster/EmojiArt';
@@ -62,6 +64,9 @@ function titleSize(text: string): number {
 
 function CoverSlide({ deck }: { deck: DeckJSON } & V) {
   const { meta, narrative } = deck;
+  const title = deckTitle(deck);
+  // One-to-one chats: the AI's nickname for the pair goes under the names.
+  const pairName = isDuoDeck(deck) ? narrative.story?.duoNicknames?.[0]?.nickname : undefined;
   return (
     <>
       <Orbits className="-right-28 -top-2 h-[320px] w-[320px] opacity-90" anim="fade" />
@@ -77,14 +82,22 @@ function CoverSlide({ deck }: { deck: DeckJSON } & V) {
         </p>
         <h1
           className="font-poster mt-2 break-words uppercase leading-[0.92]"
-          style={{ color: C.cream, fontSize: titleSize(meta.groupName) }}
+          style={{ color: C.cream, fontSize: titleSize(title) }}
         >
           <Letters
-            text={meta.groupName}
+            text={title}
             baseDelay={250}
-            step={Math.min(28, 600 / Math.max(1, meta.groupName.length))}
+            step={Math.min(28, 600 / Math.max(1, title.length))}
           />
         </h1>
+        {pairName && (
+          <p
+            className="font-poster mt-1 text-lg leading-tight"
+            {...enter('rise', 800, { color: C.peri })}
+          >
+            &ldquo;{pairName}&rdquo;
+          </p>
+        )}
         <p
           className="font-poster mt-1 origin-left text-[40px] leading-none"
           {...enter('slam', 950, { color: C.green })}
@@ -143,6 +156,7 @@ function numberSize(text: string) {
 
 function VolumeSlide({ deck, dark }: { deck: DeckJSON } & V) {
   const { telemetry, lexicon } = deck;
+  const duo = isDuoDeck(deck);
   const total = telemetry.totalMessages.toLocaleString();
   const words =
     lexicon.topWords.length > 0
@@ -161,7 +175,7 @@ function VolumeSlide({ deck, dark }: { deck: DeckJSON } & V) {
           className="font-poster text-2xl leading-none"
           {...enter('rise', 150, { color: C.green })}
         >
-          You lot sent
+          {duo ? 'You two sent' : 'You lot sent'}
         </p>
         <h2
           className={`font-poster mt-2 origin-left leading-[0.9] tracking-tighter ${numberSize(total)}`}
@@ -224,7 +238,9 @@ function VolumeSlide({ deck, dark }: { deck: DeckJSON } & V) {
           className="relative z-10 mt-auto self-end text-[11px] font-bold"
           {...enter('rise', 1350, { color: C.cream })}
         >
-          {telemetry.activeMembers} members • {telemetry.departedMembers} escaped
+          {duo
+            ? 'Just the two of you'
+            : `${telemetry.activeMembers} members • ${telemetry.departedMembers} escaped`}
         </p>
       )}
     </>
@@ -379,6 +395,7 @@ const LAYOUT: Record<'light' | 'dark', Record<SlideId, SurfaceKey>> = {
     loudest: 'green',
     days: 'navy',
     leaderboard: 'grid',
+    versus: 'grid',
     mvp: 'cobalt',
     cast: 'navy',
     duos: 'cobalt',
@@ -398,6 +415,7 @@ const LAYOUT: Record<'light' | 'dark', Record<SlideId, SurfaceKey>> = {
     loudest: 'ink',
     days: 'navy',
     leaderboard: 'gridDark',
+    versus: 'gridDark',
     mvp: 'cobalt',
     cast: 'navy',
     duos: 'ink',
@@ -718,6 +736,7 @@ function ClockSlide({ deck, p }: SP) {
 
 function LoudestSlide({ deck, p }: SP) {
   const { loudestDay, loudestHour } = deck.telemetry;
+  const lead = isDuoDeck(deck) ? 'The day you two' : 'The day the group';
   const d = splitDate(loudestDay.date);
   const bandBg = p.light ? C.ink : C.cobalt;
   const bandFg = p.light ? C.green : C.cream;
@@ -732,9 +751,9 @@ function LoudestSlide({ deck, p }: SP) {
 
       <div className="relative z-10 mt-6">
         <p className="font-poster text-xl leading-tight" style={{ color: p.accent }}>
-          <Letters text="The day the group" />
+          <Letters text={lead} />
           <br />
-          <Letters text="lost it" from={letterCount('The day the group')} />
+          <Letters text="lost it" from={letterCount(lead)} />
         </p>
         <h2
           className="font-poster mt-3 origin-left text-[72px] leading-[0.88]"
@@ -1062,7 +1081,7 @@ function LoreSlide({ deck, p }: SP) {
       )}
 
       <StoryBar tone={p.light ? 'dark' : 'light'} />
-      <Title p={p} top="Group" bottom="lore" />
+      <Title p={p} top={isDuoDeck(deck) ? 'Your' : 'Group'} bottom="lore" />
 
       {names.length > 1 && (
         <div className="relative z-10 mt-5">
@@ -1159,7 +1178,9 @@ function LoreSlide({ deck, p }: SP) {
             className="font-poster relative z-10 my-auto text-3xl leading-tight"
             {...enter('rise', 500, { color: p.fg })}
           >
-            No renames, no polls. Suspiciously well-behaved group.
+            {isDuoDeck(deck)
+              ? 'No polls, no drama on record. Suspiciously well-behaved, you two.'
+              : 'No renames, no polls. Suspiciously well-behaved group.'}
           </p>
         )
       )}
@@ -1178,7 +1199,11 @@ function CastSlide({ deck, p }: SP) {
     <>
       <Orbits className="-bottom-24 -right-24 h-[260px] w-[260px] opacity-35" anim="fade" />
       <StoryBar tone={p.light ? 'dark' : 'light'} />
-      <Title p={p} top="Meet the" bottom="cast" />
+      {isDuoDeck(deck) ? (
+        <Title p={p} top="The two" bottom="of you" />
+      ) : (
+        <Title p={p} top="Meet the" bottom="cast" />
+      )}
 
       <ol className="relative z-10 my-auto space-y-3.5 pt-4">
         {cast.map((d, i) => (
@@ -1303,6 +1328,168 @@ function PCaption({
       className={className}
       delay={delay}
     />
+  );
+}
+
+/** The rows of the head-to-head slide: label, each side's value, and who wins it. */
+const VERSUS_ROWS: {
+  id: VersusStat;
+  label: string;
+  value: (m: LeaderboardEntry) => number | undefined;
+  show: (v: number) => string;
+  /** Lower wins (reply time). */
+  low?: boolean;
+}[] = [
+  { id: 'first', label: 'Texts first', value: (m) => m.starts, show: (v) => v.toLocaleString() },
+  {
+    id: 'reply',
+    label: 'Replies in',
+    value: (m) => m.replyMins,
+    show: (v) => (v < 1 ? '<1 min' : formatMins(v).replace(' hours', 'h').replace(' hour', 'h')),
+    low: true,
+  },
+  {
+    id: 'double',
+    label: 'Double texts',
+    value: (m) => m.doubleTexts,
+    show: (v) => v.toLocaleString(),
+  },
+  { id: 'night', label: 'After midnight', value: (m) => m.night, show: (v) => v.toLocaleString() },
+  {
+    id: 'length',
+    label: 'Chars a message',
+    value: (m) => m.avgLength,
+    show: (v) => String(Math.round(v)),
+  },
+  { id: 'media', label: 'Media sent', value: (m) => m.media, show: (v) => v.toLocaleString() },
+];
+
+/**
+ * "Head to head" for a one-to-one chat: the message split, then who texts first, replies
+ * faster, double-texts and so on. The numbers are free; with a Pro roast each row also
+ * gets the AI's one-line verdict, and the bottom gets its "main character" call.
+ */
+function VersusSlide({ deck, p }: SP) {
+  const [aName, bName] = duoPair(deck);
+  const a = deck.leaderboard.find((m) => m.name === aName)!;
+  const b = deck.leaderboard.find((m) => m.name === bName)!;
+  if (!a || !b) return null;
+  const verdicts = new Map((deck.narrative.story?.versus ?? []).map((v) => [v.id, v.line]));
+  const rows = VERSUS_ROWS.map((r) => ({ ...r, x: r.value(a), y: r.value(b) }))
+    .filter((r) => r.x !== undefined && r.y !== undefined && (r.x > 0 || r.y > 0))
+    .slice(0, verdicts.size > 0 ? 4 : 5);
+  const mvp = deck.narrative.story?.mvp;
+  const caption = captionFor(deck, 'leaderboard');
+  const aPct = Math.round((a.messages / Math.max(1, a.messages + b.messages)) * 100);
+
+  return (
+    <>
+      <StoryBar tone={p.light ? 'dark' : 'light'} />
+      <Title p={p} top="Head to" bottom="head" />
+
+      {/* The split: one bar, two names */}
+      <div className="relative z-10 mt-5" {...enter('rise', 450)}>
+        <div className="flex items-end justify-between gap-2">
+          <Tag bg={p.hi} fg={p.hiFg} rotate={-2} className="max-w-[48%] text-lg">
+            {a.name}
+          </Tag>
+          <Tag bg={p.tagBg} fg={p.tagFg} rotate={2} className="max-w-[48%] text-lg">
+            {b.name}
+          </Tag>
+        </div>
+        <div className="mt-2 flex h-3 overflow-hidden rounded-full" style={{ background: p.track }}>
+          <div
+            className="h-full"
+            {...enter('grow-x', 600, { width: `${aPct}%`, background: p.hi })}
+          />
+        </div>
+        <div className="mt-1 flex justify-between font-poster text-xl leading-none">
+          <span style={{ color: p.fg }}>{aPct}%</span>
+          <span
+            className="self-center text-[9px] font-black uppercase tracking-widest"
+            style={{ color: p.muted }}
+          >
+            of the messages
+          </span>
+          <span style={{ color: p.fg }}>{100 - aPct}%</span>
+        </div>
+      </div>
+
+      <ol className="relative z-10 my-auto pt-3">
+        {rows.map((r, i) => {
+          const aWins = r.x !== r.y && (r.low ? r.x! < r.y! : r.x! > r.y!);
+          const bWins = r.x !== r.y && !aWins;
+          const verdict = verdicts.get(r.id);
+          return (
+            <li
+              key={r.id}
+              className="border-t py-2.5"
+              {...enter('rise', stagger(750, i, 110), { borderColor: p.track })}
+            >
+              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                <span
+                  className="font-poster text-2xl leading-none"
+                  style={{ color: aWins ? p.accent : `${p.fg}66` }}
+                >
+                  {r.show(r.x!)}
+                </span>
+                <span
+                  className="text-center text-[9px] font-black uppercase tracking-widest"
+                  style={{ color: p.muted }}
+                >
+                  {r.label}
+                </span>
+                <span
+                  className="font-poster text-right text-2xl leading-none"
+                  style={{ color: bWins ? p.accent : `${p.fg}66` }}
+                >
+                  {r.show(r.y!)}
+                </span>
+              </div>
+              {verdict && (
+                <p
+                  className="mt-0.5 line-clamp-1 text-center text-[10px] font-semibold italic"
+                  style={{ color: p.fg }}
+                >
+                  {verdict}
+                </p>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+
+      {mvp ? (
+        <div
+          className="relative z-10 rounded-2xl px-3.5 py-2.5"
+          {...enter('rise', stagger(800, rows.length, 110), {
+            background: p.light ? `${C.ink}12` : `${C.cream}17`,
+          })}
+        >
+          <p
+            className="text-[8px] font-black uppercase tracking-[0.2em]"
+            style={{ color: p.accent }}
+          >
+            Main character: {mvp.name}
+          </p>
+          <p
+            className="mt-0.5 line-clamp-2 text-[12px] font-semibold leading-snug"
+            style={{ color: p.fg }}
+          >
+            {mvp.headline}
+          </p>
+        </div>
+      ) : caption ? (
+        <PCaption p={p} text={caption} delay={stagger(800, rows.length, 110)} />
+      ) : (
+        <p
+          className="relative z-10 text-[10px] font-bold"
+          {...enter('rise', stagger(800, rows.length, 110), { color: p.muted })}
+        >
+          The brighter number wins the round. Replies count within 12 hours.
+        </p>
+      )}
+    </>
   );
 }
 
@@ -1801,8 +1988,10 @@ function ReceiptSlide({ deck }: { deck: DeckJSON }) {
         })}
       >
         <p className="font-poster text-center text-lg leading-none">LETSRECAP</p>
-        <p className="mt-1 text-center text-[9px] tracking-widest opacity-60">GROUP CHAT RECEIPT</p>
-        <p className="mt-2 truncate text-center text-[10px] uppercase">{meta.groupName}</p>
+        <p className="mt-1 text-center text-[9px] tracking-widest opacity-60">
+          {isDuoDeck(deck) ? 'CHAT RECEIPT' : 'GROUP CHAT RECEIPT'}
+        </p>
+        <p className="mt-2 truncate text-center text-[10px] uppercase">{deckTitle(deck)}</p>
         <p className="text-center text-[9px] opacity-60">
           {meta.dateRange.start} → {meta.dateRange.end}
         </p>
@@ -1886,6 +2075,7 @@ export function PosterSlide({ deck: rawDeck, slideId, dark = false }: Props) {
         {slideId === 'week' && <WeekSlide deck={deck} p={p} />}
         {slideId === 'loudest' && <LoudestSlide deck={deck} p={p} />}
         {slideId === 'leaderboard' && <LeaderboardSlide deck={deck} dark={dark} />}
+        {slideId === 'versus' && <VersusSlide deck={deck} p={p} />}
         {slideId === 'cast' && <CastSlide deck={deck} p={p} />}
         {slideId === 'duos' && <DuosSlide deck={deck} p={p} />}
         {slideId === 'emoji' && <LexiconSlide deck={deck} p={p} />}

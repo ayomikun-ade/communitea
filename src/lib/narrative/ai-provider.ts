@@ -75,7 +75,9 @@ function buildPrompt(raw: NarrativeInput): string {
       departedMembers: t.departedMembers,
       monthly: t.monthly.map((m) => ({ month: m.key, count: m.count, peak: m.hot })),
       peakHour: `${String(peakHour).padStart(2, '0')}:00`,
-      midnightTo5amShare: t.totalMessages ? Math.round((night / t.totalMessages) * 100) + '%' : '0%',
+      midnightTo5amShare: t.totalMessages
+        ? Math.round((night / t.totalMessages) * 100) + '%'
+        : '0%',
       busiestWeekday: [...t.dayOfWeek].sort((a, b) => b.count - a.count)[0]?.day,
       loudestDay: t.loudestDay,
       loudestHour: t.loudestHour,
@@ -97,8 +99,15 @@ function buildPrompt(raw: NarrativeInput): string {
     longestMessages: input.slices.longestMessages.slice(0, 10),
   };
 
+  // One-to-one chats get a story about two people, with head-to-head verdicts.
+  const duo = input.kind === 'duo' && input.leaderboard.length === 2;
+  const [p1, p2] = input.leaderboard.map((m) => m.name);
+  const intro = duo
+    ? `You are writing a playful year-in-review recap of a WhatsApp chat between two people, ${p1} and ${p2}. Don't assume how they know each other: they could be best friends, siblings, partners, colleagues or anything else, so write about how they talk, not what they are to each other.`
+    : `You are writing a playful year-in-review recap for a WhatsApp group chat called "${input.groupName}".`;
+
   return [
-    `You are writing a playful year-in-review recap for a WhatsApp group chat called "${input.groupName}".`,
+    intro,
     `Tone: ${toneGuide} Casual, the way friends in this chat talk; light Nigerian/West African slang is welcome where the chat itself uses it.`,
     ``,
     `RULES (follow all of them):`,
@@ -113,9 +122,13 @@ function buildPrompt(raw: NarrativeInput): string {
     `{`,
     `  "chaosRank": "short 2-4 word rank title",`,
     `  "chaosScore": integer 0-100,`,
-    `  "tagline": "1 punchy sentence summarizing the group",`,
+    duo
+      ? `  "tagline": "1 punchy sentence about the two of them",`
+      : `  "tagline": "1 punchy sentence summarizing the group",`,
     `  "chaosHighlights": [5 to 7 of the year's most memorable moments, as { "title": "3-6 word title", "description": "1-2 sentences on what happened", "date": "YYYY-MM-DD" }],`,
-    `  "awards": [6 to 8 awards, as { "award": "...", "emoji": "one emoji", "winner": "member name (or two names joined with &)", "reason": "1 sentence" }],`,
+    duo
+      ? `  "awards": [4 to 5 head-to-head awards, each won by exactly one of the two (never both), as { "award": "...", "emoji": "one emoji", "winner": "one name", "reason": "1 sentence" }],`
+      : `  "awards": [6 to 8 awards, as { "award": "...", "emoji": "one emoji", "winner": "member name (or two names joined with &)", "reason": "1 sentence" }],`,
     `  "dossiers": [one per member in the leaderboard (max 6), as { "name": "...", "archetype": "2-4 words", "badge": "SHORT TAG, max 8 chars", "bio": "1 sentence", "quote": "a line they actually sent", "words": ["2-3 words or phrases they use a lot"] }],`,
     `  "quotes": [3 to 5 of the funniest lines, as { "author": "...", "text": "exact quote", "date": "YYYY-MM-DD" }],`,
     `  "story": {`,
@@ -124,14 +137,28 @@ function buildPrompt(raw: NarrativeInput): string {
     `      "months": "why the peak month(s) went off",`,
     `      "clock": "what the chat is like at its peak hour or late at night",`,
     `      "loudest": "what happened on the loudest day",`,
-    `      "leaderboard": "the story of who carried the chat",`,
-    `      "duos": "what the top duo is always going back and forth about",`,
-    `      "emoji": "what the group's favourite emoji and words say about it",`,
+    duo
+      ? `      "leaderboard": "who carries this chat between the two of them",`
+      : `      "leaderboard": "the story of who carried the chat",`,
+    duo
+      ? `      "duos": "what the two of them go back and forth about most",`
+      : `      "duos": "what the top duo is always going back and forth about",`,
+    duo
+      ? `      "emoji": "what their favourite emoji and words say about them",`
+      : `      "emoji": "what the group's favourite emoji and words say about it",`,
     `      "lore": "the story behind the renames or the top poll"`,
     `    },`,
     `    "loudestDays": [for each entry in telemetry.topDays, in that order: { "date": "same date", "title": "3-6 words", "summary": "what happened, max 110 characters" }],`,
-    `    "mvp": { "name": "the #1 member in the leaderboard", "headline": "1-2 sentences on why they are the MVP" },`,
-    `    "duoNicknames": [for each duo: { "a": "...", "b": "...", "nickname": "2-5 word nickname for the pair" }]`,
+    ...(duo
+      ? [
+          `    "mvp": { "name": "whichever of the two is the main character of this chat", "headline": "1-2 sentences on why" },`,
+          `    "duoNicknames": [exactly one entry: { "a": "${p1}", "b": "${p2}", "nickname": "2-5 word nickname for the two of them" }],`,
+          `    "versus": [one per head-to-head stat, as { "id": "...", "line": "a funny one-line verdict naming who wins, max 70 characters" }, for these ids, using each person's leaderboard numbers: "first" (starts: conversations they started), "reply" (replyMins: median minutes to reply, lower is faster), "double" (doubleTexts: follow-ups with no reply), "night" (night: messages between midnight and 5am), "length" (avgLength: characters per message), "media" (media: photos, videos and stickers)]`,
+        ]
+      : [
+          `    "mvp": { "name": "the #1 member in the leaderboard", "headline": "1-2 sentences on why they are the MVP" },`,
+          `    "duoNicknames": [for each duo: { "a": "...", "b": "...", "nickname": "2-5 word nickname for the pair" }]`,
+        ]),
     `  }`,
     `}`,
     ``,
@@ -234,6 +261,9 @@ export function groundNarrative(narrative: DeckNarrative, input: NarrativeInput)
   return {
     ...narrative,
     quotes: narrative.quotes.filter((q) => said(q.author, q.text)),
+    // In a one-to-one chat an award goes to one person, never "both of you".
+    awards:
+      input.kind === 'duo' ? narrative.awards.filter((a) => isMember(a.winner)) : narrative.awards,
     dossiers: narrative.dossiers.map((d) => ({
       ...d,
       quote: d.quote && said(d.name, d.quote) ? d.quote : undefined,
@@ -243,6 +273,8 @@ export function groundNarrative(narrative: DeckNarrative, input: NarrativeInput)
       loudestDays: story.loudestDays?.filter((d) => topDays.has(d.date)),
       mvp: story.mvp && isMember(story.mvp.name) ? story.mvp : undefined,
       duoNicknames: story.duoNicknames?.filter((d) => isMember(d.a) && isMember(d.b)),
+      // Head-to-head verdicts only make sense for a one-to-one chat.
+      versus: input.kind === 'duo' ? story.versus : undefined,
     },
   };
 }
@@ -274,7 +306,10 @@ export async function generateAiNarrative(input: NarrativeInput): Promise<AiNarr
       }
       console.error(`[narrative] ${attempt.name} returned JSON that doesn't match the schema`);
     } catch (err) {
-      console.error(`[narrative] ${attempt.name} failed:`, err instanceof Error ? err.message : err);
+      console.error(
+        `[narrative] ${attempt.name} failed:`,
+        err instanceof Error ? err.message : err
+      );
     }
   }
 

@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { CAPTION_SLIDES } from '@/lib/schema/deck';
+import { CAPTION_SLIDES, VERSUS_STATS } from '@/lib/schema/deck';
 
 /**
  * Claude as the story writer. Haiku 5.5 by default: about half a US cent per roast at
@@ -43,12 +43,20 @@ const NARRATIVE_JSON_SCHEMA = obj({
     ]),
   },
   quotes: { type: 'array', items: obj({ author: str, text: str, date: str }, ['date']) },
-  story: obj({
-    captions: obj(Object.fromEntries(CAPTION_SLIDES.map((k) => [k, str]))),
-    loudestDays: { type: 'array', items: obj({ date: str, title: str, summary: str }) },
-    mvp: obj({ name: str, headline: str }),
-    duoNicknames: { type: 'array', items: obj({ a: str, b: str, nickname: str }) },
-  }),
+  story: obj(
+    {
+      captions: obj(Object.fromEntries(CAPTION_SLIDES.map((k) => [k, str]))),
+      loudestDays: { type: 'array', items: obj({ date: str, title: str, summary: str }) },
+      mvp: obj({ name: str, headline: str }),
+      duoNicknames: { type: 'array', items: obj({ a: str, b: str, nickname: str }) },
+      // One-to-one chats only, so optional.
+      versus: {
+        type: 'array',
+        items: obj({ id: { type: 'string', enum: [...VERSUS_STATS] }, line: str }),
+      },
+    },
+    ['versus']
+  ),
 });
 
 export async function callClaude(

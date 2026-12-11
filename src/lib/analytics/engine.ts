@@ -14,7 +14,20 @@ import type { z } from 'zod';
 type MonthlyVolume = z.infer<typeof MonthlyVolumeSchema>;
 type DayOfWeekVolume = z.infer<typeof DayOfWeekVolumeSchema>;
 
-const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTH_NAMES = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 const STOP_WORDS = new Set([
@@ -34,6 +47,21 @@ const STOP_WORDS = new Set([
 ]);
 
 const EMOJI_RE = /\p{Extended_Pictographic}/gu;
+
+const HOUR = 3_600_000;
+/** A message after this much quiet starts a new conversation. */
+const NEW_CONVERSATION_MS = 6 * HOUR;
+/** Answers slower than this aren't counted as replies. */
+const MAX_REPLY_MS = 12 * HOUR;
+/** A follow-up to your own message after this long, with no answer, is a double text. */
+const DOUBLE_TEXT_MS = 30 * 60_000;
+
+function median(values: number[]): number | undefined {
+  if (values.length === 0) return undefined;
+  const s = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(s.length / 2);
+  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+}
 
 export interface AnalyticsOutput {
   dateRange: { start: string; end: string; days: number };
@@ -105,6 +133,10 @@ export function computeAnalytics(parseResult: ParseResult): AnalyticsOutput {
     textChars: number;
     textCount: number;
     days: Set<string>;
+    starts: number;
+    replyMs: number[];
+    doubleTexts: number;
+    night: number;
   }
   const memberMap = new Map<string, MemberAcc>();
 
@@ -112,7 +144,9 @@ export function computeAnalytics(parseResult: ParseResult): AnalyticsOutput {
   const wordCounts = new Map<string, number>();
   const bigramCounts = new Map<string, number>();
 
-  for (const m of sorted) {
+  for (let idx = 0; idx < sorted.length; idx++) {
+    const m = sorted[idx];
+    const prev = idx > 0 ? sorted[idx - 1] : undefined;
     activeDaySet.add(m.isoDate);
     hourly[m.hour] += 1;
     dowCounts[m.timestamp.getDay()] += 1;
@@ -143,9 +177,26 @@ export function computeAnalytics(parseResult: ParseResult): AnalyticsOutput {
 
     let acc = memberMap.get(m.sender);
     if (!acc) {
-      acc = { messages: 0, stickers: 0, media: 0, textChars: 0, textCount: 0, days: new Set() };
+      acc = {
+        messages: 0,
+        stickers: 0,
+        media: 0,
+        textChars: 0,
+        textCount: 0,
+        days: new Set(),
+        starts: 0,
+        replyMs: [],
+        doubleTexts: 0,
+        night: 0,
+      };
       memberMap.set(m.sender, acc);
     }
+    // Who starts conversations, how fast they answer, and who double-texts.
+    const gap = prev ? m.timestamp.getTime() - prev.timestamp.getTime() : Infinity;
+    if (gap >= NEW_CONVERSATION_MS) acc.starts += 1;
+    else if (prev && prev.sender !== m.sender && gap <= MAX_REPLY_MS) acc.replyMs.push(gap);
+    else if (prev && prev.sender === m.sender && gap >= DOUBLE_TEXT_MS) acc.doubleTexts += 1;
+    if (m.hour < 5) acc.night += 1;
     acc.messages += 1;
     acc.days.add(m.isoDate);
     if (m.type === 'sticker') acc.stickers += 1;
@@ -203,12 +254,18 @@ export function computeAnalytics(parseResult: ParseResult): AnalyticsOutput {
   const loudestDay = {
     date: topDayEntry?.[0] ?? start,
     count: topDayEntry?.[1].length ?? 0,
-    sample: topDaySampleMsg ? `${topDaySampleMsg.sender}: ${topDaySampleMsg.text.slice(0, 120)}` : '',
+    sample: topDaySampleMsg
+      ? `${topDaySampleMsg.sender}: ${topDaySampleMsg.text.slice(0, 120)}`
+      : '',
   };
 
-  const sortedHours = Array.from(hourBucketCounts.entries()).sort((a, b) => b[1].length - a[1].length);
+  const sortedHours = Array.from(hourBucketCounts.entries()).sort(
+    (a, b) => b[1].length - a[1].length
+  );
   const topHourEntry = sortedHours[0];
-  const [loudHourDate = start, loudHourStr = '00:00'] = topHourEntry ? topHourEntry[0].split('|') : [];
+  const [loudHourDate = start, loudHourStr = '00:00'] = topHourEntry
+    ? topHourEntry[0].split('|')
+    : [];
   const loudestHour = {
     date: loudHourDate,
     hour: loudHourStr,
@@ -241,6 +298,12 @@ export function computeAnalytics(parseResult: ParseResult): AnalyticsOutput {
       stickerRate: acc.messages > 0 ? Math.round((acc.stickers / acc.messages) * 1000) / 10 : 0,
       avgLength: acc.textCount > 0 ? Math.round(acc.textChars / acc.textCount) : 0,
       activeDays: acc.days.size,
+      starts: acc.starts,
+      ...(acc.replyMs.length > 0
+        ? { replyMins: Math.round((median(acc.replyMs)! / 60_000) * 10) / 10 }
+        : {}),
+      doubleTexts: acc.doubleTexts,
+      night: acc.night,
     }))
     .sort((a, b) => b.messages - a.messages);
 

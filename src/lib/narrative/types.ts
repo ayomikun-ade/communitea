@@ -16,6 +16,8 @@ export interface NarrativeInput {
   lexicon: DeckLexicon;
   slices: HighSignalSlices;
   roastLevel: RoastLevel;
+  /** 'duo' for a one-to-one chat: the story is written for two people, not a group. */
+  kind?: 'group' | 'duo';
   nightOwlCounts?: Record<string, number>;
 }
 

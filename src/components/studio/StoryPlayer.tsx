@@ -20,6 +20,7 @@ import {
   VolumeX,
 } from '@/components/ui/icons';
 import { RecapSynth } from '@/lib/audio/synth';
+import { isDuoDeck } from '@/lib/deck/kind';
 import type { DeckJSON, HighSignalSlices } from '@/lib/schema/deck';
 import { chatFingerprint } from '@/lib/pro/fingerprint';
 import { loadPass, savePass, takePendingCheckout, type ProPass } from '@/lib/pro/client';
@@ -496,19 +497,22 @@ export function StoryPlayer({
                 </button>
                 {editing && (
                   <div className="w-full space-y-2 rounded-3xl border border-cream/10 bg-navy p-4">
-                    <input
-                      type="text"
-                      value={deck.meta.groupName}
-                      onChange={(e) =>
-                        setDeck((prev) => ({
-                          ...prev,
-                          meta: { ...prev.meta, groupName: e.target.value },
-                        }))
-                      }
-                      aria-label="Group name"
-                      placeholder="Group name"
-                      className="w-full rounded-full border border-cream/15 bg-ink px-4 py-2 text-xs text-cream outline-none focus:border-acid"
-                    />
+                    {/* A one-to-one chat is titled with the two names, set in the editor below. */}
+                    {!isDuoDeck(deck) && (
+                      <input
+                        type="text"
+                        value={deck.meta.groupName}
+                        onChange={(e) =>
+                          setDeck((prev) => ({
+                            ...prev,
+                            meta: { ...prev.meta, groupName: e.target.value },
+                          }))
+                        }
+                        aria-label="Group name"
+                        placeholder="Group name"
+                        className="w-full rounded-full border border-cream/15 bg-ink px-4 py-2 text-xs text-cream outline-none focus:border-acid"
+                      />
+                    )}
                     <textarea
                       value={deck.narrative.tagline}
                       onChange={(e) =>

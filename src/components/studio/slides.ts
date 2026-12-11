@@ -1,4 +1,5 @@
 import type { DeckJSON } from '@/lib/schema/deck';
+import { isDuoDeck } from '@/lib/deck/kind';
 
 /** Every slide the story can show, in playing order. */
 export const ALL_SLIDES = [
@@ -10,6 +11,7 @@ export const ALL_SLIDES = [
   'loudest',
   'days',
   'leaderboard',
+  'versus',
   'mvp',
   'cast',
   'duos',
@@ -31,12 +33,22 @@ export type SlideId = (typeof ALL_SLIDES)[number];
  * - highlights ("The Chaos Files"): AI chaos highlights (the built-in ones only restate
  *   the loudest-day and lore slides)
  * - awardsMore: awards 5-8 from the AI roast
+ *
+ * A one-to-one chat swaps the ranking for "Head to head" (versus), and drops the slides
+ * that only make sense with more people: MVP (its AI headline moves onto versus), the
+ * duo slide (there's only one pair) and the second page of awards.
  */
 export function storySlides(deck: DeckJSON): SlideId[] {
   const ai = deck.meta.narrativeSource === 'ai';
   const story = deck.narrative.story;
+  const duo = isDuoDeck(deck);
   return ALL_SLIDES.filter((id) => {
+    if (duo && (id === 'leaderboard' || id === 'mvp' || id === 'duos' || id === 'awardsMore')) {
+      return false;
+    }
     switch (id) {
+      case 'versus':
+        return duo;
       case 'cast':
         return deck.narrative.dossiers.length > 0;
       case 'days':
@@ -63,6 +75,7 @@ export const SLIDE_DURATIONS: Record<SlideId, number> = {
   loudest: 8000,
   days: 11000,
   leaderboard: 8000,
+  versus: 12000,
   mvp: 9000,
   cast: 10000,
   duos: 7000,
