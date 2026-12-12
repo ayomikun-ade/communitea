@@ -5,6 +5,7 @@ import type { DeckJSON } from '@/lib/schema/deck';
 import { deckTitle } from '@/lib/deck/kind';
 import type { ExportAspectRatio } from '@/lib/export/png-exporter';
 import { sanitizeDeckForDisplay } from '@/lib/text/emoji';
+import { compactCount } from '@/lib/text/number';
 import { C, Orbits, Starburst, TapeBand } from '@/components/poster/motifs';
 import { LogoMark } from '@/components/brand/LogoMark';
 
@@ -48,8 +49,8 @@ export const PosterShareCard = forwardRef<
   const nameSize = Math.min(byLength, usable / (longestWord * 0.86));
 
   const stats = [
-    { label: 'Messages', value: telemetry.totalMessages.toLocaleString() },
-    { label: 'Active days', value: String(telemetry.activeDays) },
+    { label: 'Messages', value: compactCount(telemetry.totalMessages) },
+    { label: 'Active days', value: compactCount(telemetry.activeDays) },
     { label: 'Members', value: String(telemetry.activeMembers) },
   ];
 
