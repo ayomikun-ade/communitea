@@ -713,13 +713,16 @@ export function ShareStudio({
               </div>
 
               {pass ? (
-                <ProUnlocked
-                  aiStatus={aiStatus}
-                  aiError={aiError}
-                  roastsLeft={roastsLeft}
-                  onRoast={() => void handleAiRoast()}
-                  onWatch={onReplay}
-                />
+                <>
+                  <ProUnlocked
+                    aiStatus={aiStatus}
+                    aiError={aiError}
+                    roastsLeft={roastsLeft}
+                    onRoast={() => void handleAiRoast()}
+                    onWatch={onReplay}
+                  />
+                  {!isDemo && <PassReference reference={pass.reference} />}
+                </>
               ) : isDemo ? (
                 <p className="text-sm text-cream/70">
                   This is a demo deck.{' '}
@@ -1030,6 +1033,49 @@ function ProUnlocked({
         checkout.
         {roastsLeft !== null &&
           ` ${roastsLeft} AI ${roastsLeft === 1 ? 'roast' : 'roasts'} left on this pass.`}
+      </p>
+    </div>
+  );
+}
+
+/**
+ * The payment reference this Pro Pass runs on. It's what "Restore Pro" asks for on another
+ * device or after clearing the browser, and what support needs, so it's shown with a
+ * copy button rather than living only in browser storage.
+ */
+function PassReference({ reference }: { reference: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(reference);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  };
+  return (
+    <div className="mt-4 border-t border-cream/10 pt-3">
+      <p className="text-[10px] font-black uppercase tracking-[0.2em] text-cream/50">
+        Your payment reference
+      </p>
+      <div className="mt-1.5 flex items-center gap-2">
+        <code className="font-mono-code min-w-0 flex-1 select-all break-all rounded-xl bg-ink px-3 py-2 text-xs text-cream">
+          {reference}
+        </code>
+        <button
+          type="button"
+          onClick={() => void copy()}
+          className={BTN_SECONDARY}
+          aria-label="Copy payment reference"
+        >
+          {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+          {copied ? 'Copied' : 'Copy'}
+        </button>
+      </div>
+      <p className="mt-1.5 text-[11px] leading-snug text-cream/50">
+        Keep it (a screenshot works). You need it to restore Pro on another device or after clearing
+        your browser, and for any refund or support question.
       </p>
     </div>
   );
