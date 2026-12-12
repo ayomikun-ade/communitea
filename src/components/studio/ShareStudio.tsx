@@ -20,6 +20,7 @@ import type { DeckJSON, HighSignalSlices } from '@/lib/schema/deck';
 import { stripEmoji } from '@/lib/text/emoji';
 import { TipLink } from '@/components/brand/SiteFooter';
 import { deckTitle, isDuoDeck } from '@/lib/deck/kind';
+import { checkEmail } from '@/lib/email-check';
 import { formatWhatsAppReceipt } from '@/lib/export/whatsapp-receipt';
 import { exportNodeToPng, type ExportAspectRatio } from '@/lib/export/png-exporter';
 import type { DeckTTL } from '@/lib/storage/types';
@@ -104,6 +105,29 @@ export function ShareStudio({
   const [aiError, setAiError] = useState<string | null>(null);
 
   const [checkoutEmail, setCheckoutEmail] = useState('');
+  // A typo warning for the email ("Did you mean …?"), and an address the buyer chose to
+  // keep anyway after seeing it.
+  const [emailIssue, setEmailIssue] = useState<{ error: string; suggestion?: string } | null>(null);
+  const [keptEmail, setKeptEmail] = useState<string | null>(null);
+
+  /**
+   * Checks the email; returns the address to use, or null after showing the problem.
+   * Only a press of Pay (not leaving the field) counts towards "press again to keep it",
+   * since clicking Pay blurs the field first.
+   */
+  const validEmail = (fromPay: boolean): string | null => {
+    const result = checkEmail(checkoutEmail);
+    if (result.ok) {
+      setEmailIssue(null);
+      return result.email;
+    }
+    const typed = checkoutEmail.trim();
+    // Second press on the same flagged address: they've seen the suggestion, let it through.
+    if (fromPay && result.suggestion && keptEmail === typed) return typed;
+    setEmailIssue(result);
+    if (fromPay && result.suggestion) setKeptEmail(typed);
+    return null;
+  };
   const [consent, setConsent] = useState(false);
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [checkoutMsg, setCheckoutMsg] = useState<string | null>(null);
@@ -338,17 +362,15 @@ export function ShareStudio({
       setCheckoutMsg('Please tick the notice above to continue.');
       return;
     }
-    if (!checkoutEmail.includes('@')) {
-      setCheckoutMsg('Enter a valid email to continue.');
-      return;
-    }
+    const email = validEmail(true);
+    if (!email) return;
     setCheckoutBusy(true);
     setCheckoutMsg(null);
     try {
       const initRes = await fetch('/api/checkout/initialize', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: checkoutEmail, consent: true }),
+        body: JSON.stringify({ email, consent: true }),
       });
       if (!initRes.ok) {
         const errData = (await initRes.json().catch(() => ({}))) as { error?: string };
@@ -757,11 +779,22 @@ export function ShareStudio({
                   <div className="mt-3 flex gap-2">
                     <input
                       type="email"
+                      inputMode="email"
+                      autoComplete="email"
                       value={checkoutEmail}
-                      onChange={(e) => setCheckoutEmail(e.target.value)}
+                      onChange={(e) => {
+                        setCheckoutEmail(e.target.value);
+                        setEmailIssue(null);
+                        setKeptEmail(null);
+                      }}
+                      onBlur={() => {
+                        if (checkoutEmail.trim()) validEmail(false);
+                      }}
                       placeholder="you@example.com"
                       aria-label="Email for the Pro Pass receipt"
-                      className={`${INPUT} flex-1`}
+                      aria-invalid={emailIssue ? true : undefined}
+                      aria-describedby={emailIssue ? 'checkout-email-issue' : undefined}
+                      className={`${INPUT} flex-1 ${emailIssue ? 'border-rose-300/70' : ''}`}
                     />
                     <button
                       type="button"
@@ -772,6 +805,31 @@ export function ShareStudio({
                       {checkoutBusy ? 'Processing…' : `Pay ${formatNaira(PRO_PASS_PRICE_KOBO)}`}
                     </button>
                   </div>
+                  {emailIssue && (
+                    <div
+                      id="checkout-email-issue"
+                      role="alert"
+                      className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-rose-200"
+                    >
+                      <span>{emailIssue.error}</span>
+                      {emailIssue.suggestion && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCheckoutEmail(emailIssue.suggestion!);
+                              setEmailIssue(null);
+                              setKeptEmail(null);
+                            }}
+                            className="font-bold text-acid hover:underline"
+                          >
+                            Use {emailIssue.suggestion.split('@')[1]}
+                          </button>
+                          <span className="text-cream/50">or press Pay again to keep yours.</span>
+                        </>
+                      )}
+                    </div>
+                  )}
                   {checkoutMsg && <p className="mt-2 text-[11px] text-cream/70">{checkoutMsg}</p>}
 
                   <div className="mt-4 border-t border-cream/10 pt-3">

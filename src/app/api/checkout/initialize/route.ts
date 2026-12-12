@@ -2,12 +2,17 @@ import { NextResponse } from 'next/server';
 import { rateLimited } from '@/lib/rate-limit';
 import { BodyTooLargeError, readJson, TOO_LARGE } from '@/lib/http';
 import { z } from 'zod';
-import { getPaymentProvider, PAYMENTS_UNAVAILABLE, PaymentsNotConfiguredError } from '@/lib/payments';
-import { PRO_PASS_PRICE_KOBO } from '@/lib/payments/types';
+import {
+  getPaymentProvider,
+  PAYMENTS_UNAVAILABLE,
+  PaymentsNotConfiguredError,
+} from '@/lib/payments';
+import { PaymentRequestError, PRO_PASS_PRICE_KOBO } from '@/lib/payments/types';
+import { checkEmail } from '@/lib/email-check';
 import { passStore } from '@/lib/pro/pass-store';
 
 const InitSchema = z.object({
-  email: z.string().email(),
+  email: z.string().trim().email(),
   deckId: z
     .string()
     .regex(/^[a-zA-Z0-9_-]{4,32}$/)
@@ -35,6 +40,14 @@ export async function POST(req: Request) {
       );
     }
 
+    // Format only: a "did you mean" suggestion is the form's job, and the buyer may have
+    // confirmed an unusual address there.
+    const email = parsed.data.email.trim();
+    const format = checkEmail(email);
+    if (!format.ok && !format.suggestion) {
+      return NextResponse.json({ error: format.error }, { status: 400 });
+    }
+
     const origin = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, '') || new URL(req.url).origin;
     const callbackUrl = parsed.data.deckId
       ? `${origin}/w/${parsed.data.deckId}`
@@ -42,7 +55,7 @@ export async function POST(req: Request) {
 
     const provider = getPaymentProvider();
     const result = await provider.initializeTransaction({
-      email: parsed.data.email,
+      email,
       amountKobo: PRO_PASS_PRICE_KOBO,
       callbackUrl,
       metadata: {
@@ -51,7 +64,7 @@ export async function POST(req: Request) {
       },
     });
 
-    await passStore.recordCheckout(result.reference, parsed.data.email, new Date().toISOString());
+    await passStore.recordCheckout(result.reference, email, new Date().toISOString());
 
     return NextResponse.json(result);
   } catch (err) {
@@ -60,8 +73,21 @@ export async function POST(req: Request) {
       console.error('[checkout/initialize]', err.message);
       return NextResponse.json(PAYMENTS_UNAVAILABLE, { status: 503 });
     }
+    if (err instanceof PaymentRequestError && err.isBuyerError) {
+      console.error('[checkout/initialize] provider refused:', err.message);
+      return NextResponse.json(
+        {
+          error:
+            'The payment provider didn’t accept that email address. Check it for typos and try again.',
+        },
+        { status: 400 }
+      );
+    }
     // Logged server-side only; the client just gets a generic message.
-    console.error('[checkout/initialize] failed:', err instanceof Error ? err.message : String(err));
+    console.error(
+      '[checkout/initialize] failed:',
+      err instanceof Error ? err.message : String(err)
+    );
     return NextResponse.json({ error: 'Failed to initialize payment' }, { status: 500 });
   }
 }

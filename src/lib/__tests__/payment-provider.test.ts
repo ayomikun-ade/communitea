@@ -33,3 +33,32 @@ describe('getPaymentProvider', () => {
     expect(getPaymentProvider().name).toBe('crosspoint');
   });
 });
+
+describe('Crosspoint checkout refusals', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const init = async (status: number) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('{"message":"invalid email"}', { status }))
+    );
+    const { createCrosspointPaymentProvider } = await import('@/lib/payments/crosspoint');
+    return createCrosspointPaymentProvider({ apiKey: 'test' }).initializeTransaction({
+      email: 'blahblah@gmail.cm',
+      amountKobo: 100_000,
+      callbackUrl: 'http://localhost/studio',
+    });
+  };
+
+  it('marks a refused email as something the buyer can fix', async () => {
+    const { PaymentRequestError } = await import('@/lib/payments/types');
+    const err = await init(422).catch((e) => e);
+    expect(err).toBeInstanceOf(PaymentRequestError);
+    expect(err.isBuyerError).toBe(true);
+  });
+
+  it('does not blame the buyer for a bad API key or an outage', async () => {
+    expect((await init(401).catch((e) => e)).isBuyerError).toBe(false);
+    expect((await init(503).catch((e) => e)).isBuyerError).toBe(false);
+  });
+});

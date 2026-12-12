@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import {
+  PaymentRequestError,
   PRO_PASS_PRICE_KOBO,
   type InitializePaymentInput,
   type InitializePaymentResult,
@@ -99,7 +100,7 @@ export function createCrosspointPaymentProvider(config: CrosspointConfig): Payme
 
       if (!res.ok) {
         const text = await res.text().catch(() => '');
-        throw new Error(`Crosspoint init failed (${res.status}): ${text}`);
+        throw new PaymentRequestError(res.status, text.slice(0, 500));
       }
 
       const data = (await res.json()) as CrosspointInitResponse;

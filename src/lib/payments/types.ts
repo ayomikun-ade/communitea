@@ -5,6 +5,25 @@ export function formatNaira(kobo: number): string {
   return `₦${naira.toLocaleString('en-NG')}`;
 }
 
+/**
+ * The payment provider turned the checkout down (HTTP status kept). A 4xx other than
+ * 401/403 means the buyer's details were refused, usually the email address.
+ */
+export class PaymentRequestError extends Error {
+  constructor(
+    readonly status: number,
+    detail: string
+  ) {
+    super(`Payment provider refused the checkout (${status}): ${detail}`);
+    this.name = 'PaymentRequestError';
+  }
+
+  /** The buyer can fix this (bad email etc.), as opposed to our keys or their outage. */
+  get isBuyerError(): boolean {
+    return this.status >= 400 && this.status < 500 && this.status !== 401 && this.status !== 403;
+  }
+}
+
 export interface InitializePaymentInput {
   email: string;
   amountKobo: number;
