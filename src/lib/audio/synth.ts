@@ -349,13 +349,35 @@ export class RecapSynth {
   /**
    * Browsers keep audio muted until the visitor interacts with the page. When autoplay was
    * blocked, start the sound on the first tap, click or key press instead.
+   *
+   * Only events that count as a real tap unlock audio: on phones that's the finger lifting
+   * (touchend / pointerup / click), not it landing (pointerdown), which is refused. So we
+   * keep listening until the sound is actually running, rather than giving up after the
+   * first event. iPhones also want a sound started inside the tap, hence the silent blip.
    */
   private resumeOnFirstGesture(): void {
     if (this.unlockCleanup || typeof window === 'undefined') return;
-    const events = ['pointerdown', 'keydown', 'touchend'] as const;
+    const events = ['touchend', 'pointerup', 'click', 'keydown'] as const;
     const unlock = () => {
-      this.unlockCleanup?.();
-      if (this.playing && this.ctx?.state === 'suspended') void this.ctx.resume();
+      const ctx = this.ctx;
+      if (!this.playing || !ctx) {
+        this.unlockCleanup?.();
+        return;
+      }
+      try {
+        const blip = ctx.createBufferSource();
+        blip.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+        blip.connect(ctx.destination);
+        blip.start(0);
+      } catch {
+        // Not needed outside Safari; never let it break the tap.
+      }
+      void ctx
+        .resume()
+        .then(() => {
+          if (ctx.state === 'running') this.unlockCleanup?.();
+        })
+        .catch(() => {});
     };
     events.forEach((e) => window.addEventListener(e, unlock, { capture: true }));
     this.unlockCleanup = () => {
